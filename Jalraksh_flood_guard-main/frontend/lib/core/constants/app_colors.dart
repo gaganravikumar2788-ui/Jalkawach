@@ -5,16 +5,16 @@ import 'package:flutter/material.dart';
 /// risk indicators matching NDMA / international disaster guidelines.
 class AppColors {
   // Brand Primary & Surface
-  static const Color primary = Color(0xFF0D47A1); // Deep Ocean Blue
-  static const Color primaryDark = Color(0xFF002171);
-  static const Color primaryLight = Color(0xFF5472D3);
-  static const Color secondary = Color(0xFF0288D1); // Marine Blue Accent
-  static const Color secondaryLight = Color(0xFFE1F5FE);
+  static const Color primary = Color(0xFF075985); // River blue
+  static const Color primaryDark = Color(0xFF0C2D48);
+  static const Color primaryLight = Color(0xFF0EA5C6);
+  static const Color secondary = Color(0xFF0E7490);
+  static const Color secondaryLight = Color(0xFFDDF4F7);
 
   // Backgrounds & Surfaces
-  static const Color backgroundLight = Color(0xFFF5F8FC);
+  static const Color backgroundLight = Color(0xFFF3F7F8);
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceSubtle = Color(0xFFEEF2F8);
+  static const Color surfaceSubtle = Color(0xFFEAF1F3);
 
   static const Color backgroundDark = Color(0xFF0A192F); // Deep Navy
   static const Color surfaceDark = Color(0xFF112240);
@@ -22,14 +22,14 @@ class AppColors {
 
   // Risk Level Colors (Strictly according to requirements)
   // Green: Low Risk
-  static const Color riskLow = Color(0xFF2E7D32);
-  static const Color riskLowBg = Color(0xFFE8F5E9);
-  static const Color riskLowBorder = Color(0xFFA5D6A7);
+  static const Color riskLow = Color(0xFF16834A);
+  static const Color riskLowBg = Color(0xFFE6F5EC);
+  static const Color riskLowBorder = Color(0xFF9DD8B4);
 
   // Yellow: Moderate Risk
-  static const Color riskModerate = Color(0xFFF57F17);
-  static const Color riskModerateBg = Color(0xFFFFFDE7);
-  static const Color riskModerateBorder = Color(0xFFFFF59D);
+  static const Color riskModerate = Color(0xFFB77908);
+  static const Color riskModerateBg = Color(0xFFFFF5D9);
+  static const Color riskModerateBorder = Color(0xFFEBD28B);
 
   // Orange: High Risk
   static const Color riskHigh = Color(0xFFE65100);
@@ -42,9 +42,9 @@ class AppColors {
   static const Color riskSevereBorder = Color(0xFFEF9A9A);
 
   // Text Colors
-  static const Color textPrimary = Color(0xFF1A202C);
-  static const Color textSecondary = Color(0xFF5A6A80);
-  static const Color textMuted = Color(0xFF8C9BAE);
+  static const Color textPrimary = Color(0xFF142B3A);
+  static const Color textSecondary = Color(0xFF526B78);
+  static const Color textMuted = Color(0xFF82959E);
   static const Color textOnPrimary = Colors.white;
 
   // Status & Utility
@@ -52,6 +52,6 @@ class AppColors {
   static const Color warning = Color(0xFFED6C02);
   static const Color success = Color(0xFF2E7D32);
   static const Color error = Color(0xFFD32F2F);
-  static const Color divider = Color(0xFFE2E8F0);
+  static const Color divider = Color(0xFFDCE6E8);
 }
 
