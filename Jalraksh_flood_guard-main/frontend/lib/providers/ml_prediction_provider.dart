@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+
 import '../core/constants/app_constants.dart';
 import '../core/services/api_service.dart';
 import '../models/ml_flood_prediction_model.dart';
@@ -214,15 +215,14 @@ class MlPredictionProvider extends ChangeNotifier {
 
     try {
       if (kIsWeb) {
-        // Directly invoke navigator.geolocation.getCurrentPosition() via geolocator.
-        // This immediately prompts the browser for location access without a
-        // redundant permissions.query() or double getCurrentPosition() call.
+        // Ask the browser for location once, but don't let a dismissed or
+        // unanswered permission prompt keep the dashboard loading forever.
         final position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.low,
-            timeLimit: Duration(seconds: 25),
+            timeLimit: Duration(seconds: 8),
           ),
-        );
+        ).timeout(const Duration(seconds: 9));
 
         _gpsLatitude = position.latitude;
         _gpsLongitude = position.longitude;
@@ -286,7 +286,8 @@ class MlPredictionProvider extends ChangeNotifier {
         ),
       );
 
-      final bool coordsMoved = _gpsLatitude == null ||
+      final bool coordsMoved =
+          _gpsLatitude == null ||
           _gpsLongitude == null ||
           (position.latitude - _gpsLatitude!).abs() > 0.005 ||
           (position.longitude - _gpsLongitude!).abs() > 0.005;
@@ -321,7 +322,7 @@ class MlPredictionProvider extends ChangeNotifier {
         notifyListeners();
       } else {
         await _useFallbackLocation(
-          'Could not get live GPS fix right now. Allow location access & tap Retry GPS.',
+          'Could not get a GPS fix. Showing Patna, Bihar until you choose an area or retry GPS.',
           denied: false,
         );
       }
@@ -341,10 +342,7 @@ class MlPredictionProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> _useFallbackLocation(
-    String note, {
-    required bool denied,
-  }) async {
+  Future<void> _useFallbackLocation(String note, {required bool denied}) async {
     final fallback = AppConstants.predefinedLocations.first;
     _permissionDenied = denied;
     _isUsingFallbackLocation = true;
@@ -374,7 +372,8 @@ class MlPredictionProvider extends ChangeNotifier {
     } catch (_) {
       if (reqId != _myLocationRequestId) return;
       _myLocationPrediction = null;
-      _myLocationError = 'Unable to fetch live flood risk right now. Please try again.';
+      _myLocationError =
+          'Unable to fetch live flood risk right now. Please try again.';
     } finally {
       if (reqId == _myLocationRequestId) {
         _isLoadingMyLocation = false;
@@ -528,8 +527,12 @@ class MlPredictionProvider extends ChangeNotifier {
       if (_savedLocations.isEmpty) {
         _regionalPredictions = [];
       } else {
-        final payload = _savedLocations.map((e) => e.toPredictPayload()).toList();
-        _regionalPredictions = await apiService.predictMultipleLocations(payload);
+        final payload = _savedLocations
+            .map((e) => e.toPredictPayload())
+            .toList();
+        _regionalPredictions = await apiService.predictMultipleLocations(
+          payload,
+        );
         for (final pred in _regionalPredictions) {
           _recordHighRiskNotification(pred, isFromSavedLocation: true);
         }
@@ -573,7 +576,10 @@ class MlPredictionProvider extends ChangeNotifier {
 
   Future<void> loadOfficialAdvisories({String? state, String? district}) async {
     try {
-      final data = await apiService.fetchOfficialAdvisories(state: state, district: district);
+      final data = await apiService.fetchOfficialAdvisories(
+        state: state,
+        district: district,
+      );
       _officialAdvisoriesAvailable = data['available'] == true;
       _officialAdvisoriesError = data['error']?.toString();
       _officialAdvisories = ((data['advisories'] as List<dynamic>?) ?? [])
