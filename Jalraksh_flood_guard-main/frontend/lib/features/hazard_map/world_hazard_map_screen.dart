@@ -1460,6 +1460,14 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                 ),
                 const SizedBox(height: 8),
                 _buildControlBtn(
+                  icon: Icons.north_east_rounded,
+                  tooltip: 'Focus Northeast India',
+                  onTap: () => _moveCamera(
+                    const _MapCamera(target: LatLng(25.1, 93.0), zoom: 5.8),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _buildControlBtn(
                   icon: Icons.center_focus_strong_rounded,
                   tooltip: 'India overview',
                   onTap: () => _moveCamera(_indiaCamera),
@@ -1811,7 +1819,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         nearestShelterDistance = distance;
       }
     }
-    final selectedShelter = nearestShelter;
+    final selectedShelter = nearestShelterDistance <= 100 ? nearestShelter : null;
     final selectedShelterDistance = nearestShelterDistance;
     showModalBottomSheet(
       context: context,
