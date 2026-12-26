@@ -22,6 +22,14 @@ NASA_POWER_DAILY_URL = "https://power.larc.nasa.gov/api/temporal/daily/point"
 NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 NDMA_SACHET_CAP_URL = "https://sachet.ndma.gov.in/cap_public_website/FetchAllAlertDetails"
 OVERPASS_API_URL = "https://overpass-api.de/api/interpreter"
+LGD_VILLAGE_API = "https://mchittineni.github.io/india-village-finder/api/v1"
+LGD_STATE_SLUGS = {
+    "Andhra Pradesh": "andhra_pradesh",
+    "Karnataka": "karnataka",
+    "Kerala": "kerala",
+    "Tamil Nadu": "tamil_nadu",
+    "Telangana": "telangana",
+}
 
 INDIAN_STATES_AND_UTS = [
     "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
@@ -294,7 +302,7 @@ def search_india_locations(query: str, count: int = 12) -> dict[str, Any]:
 
 
 def fetch_indian_villages(state: str) -> list[dict[str, Any]]:
-    """Fetch and cache named village/hamlet points inside one Indian state from OSM."""
+    """Fetch/cache LGD village names where covered, otherwise use OSM place listings."""
     canonical = next((name for name in INDIAN_STATES_AND_UTS if name.casefold() == state.strip().casefold()), None)
     if canonical is None:
         raise ValueError("Choose an Indian state or union territory.")
@@ -302,6 +310,46 @@ def fetch_indian_villages(state: str) -> list[dict[str, Any]]:
     now = time.monotonic()
     if cached and now - cached[0] < _VILLAGES_CACHE_TTL_SECONDS:
         return cached[1]
+
+    # The public static mirror is based on the Government of India's LGD and
+    # includes complete village rosters for these five states. Fetch district
+    # and subdistrict documents concurrently so users get names even when
+    # Overpass is unreachable from the hosting provider.
+    slug = LGD_STATE_SLUGS.get(canonical)
+    if slug:
+        state_response = requests.get(f"{LGD_VILLAGE_API}/states/{slug}.json", timeout=15)
+        state_response.raise_for_status()
+        district_urls = [item["url"] for item in state_response.json().get("districts", []) if item.get("url")]
+
+        def get_json(url: str) -> dict[str, Any]:
+            response = requests.get(url, timeout=20)
+            response.raise_for_status()
+            return response.json()
+
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            districts = list(pool.map(get_json, district_urls))
+            subdistrict_urls = [
+                item["url"] for district in districts
+                for item in district.get("subdistricts", []) if item.get("url")
+            ]
+            subdistricts = list(pool.map(get_json, subdistrict_urls))
+
+        villages: list[dict[str, Any]] = []
+        for subdistrict in subdistricts:
+            district_name = (subdistrict.get("district") or {}).get("name", "")
+            for item in subdistrict.get("villages", []):
+                villages.append({
+                    "name": item.get("name", ""),
+                    "district": district_name,
+                    "state": canonical,
+                    "latitude": item.get("lat"),
+                    "longitude": item.get("lon"),
+                    "place_type": item.get("category", "rural"),
+                })
+        villages = [item for item in villages if item["name"]]
+        villages.sort(key=lambda item: (str(item["district"]).casefold(), str(item["name"]).casefold()))
+        _VILLAGES_CACHE[canonical] = (now, villages)
+        return villages
 
     query = (
         '[out:json][timeout:45];'
