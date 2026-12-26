@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Flood Guard</string>
+	<string>Jalkawach</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>flood_guard</string>
+	<string>Jalkawach</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -69,8 +69,8 @@
 	<key>GMSApiKey</key>
 	<string>$(MAPS_API_KEY)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>JalRakshak uses your location to show real-time flood risk, rainfall, and nearby relief shelters for your area.</string>
+	<string>Jalkawach uses your location to show flood risk estimates, rainfall, and nearby relief shelters for your area.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>JalRakshak uses your location to provide timely flood risk awareness and nearby shelter information.</string>
+	<string>Jalkawach uses your location to provide flood risk awareness and nearby shelter information.</string>
 </dict>
 </plist>

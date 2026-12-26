@@ -1,18 +1,18 @@
 class AppConstants {
-  static const String appName = 'JalRakshak';
-  static const String appFullName = 'JalRakshak - Flood Preparedness & Emergency Alerts';
-  static const String appTagline = 'Real-time Flood Risk Prediction & Disaster Preparedness for India';
+  static const String appName = 'Jalkawach';
+  static const String appFullName = 'Jalkawach - Flood Safety & Early Warnings';
+  static const String appTagline = 'Flood safety tools and location-based warning awareness for India';
   static const String appVersion = '1.0.0';
 
   // API Backend default configuration (override at build time via --dart-define=API_BASE_URL=...)
-  // Example for Cloudflare Pages -> Render:
-  //   flutter build web --release --dart-define=API_BASE_URL=https://jalrakshak-backend.onrender.com/api/v1
+  // Example for the Jalkawach Render frontend -> Render API:
+  //   flutter build web --release --dart-define=API_BASE_URL=https://jalkawach.onrender.com/api/v1
   static const String defaultApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:8000/api/v1',
+    defaultValue: 'https://jalkawach.onrender.com/api/v1',
   );
   static const String androidEmulatorApiBaseUrl = 'http://10.0.2.2:8000/api/v1';
-  static const String productionApiBaseUrl = 'https://api.jalrakshak.gov.in/api/v1';
+  static const String productionApiBaseUrl = 'https://jalkawach.onrender.com/api/v1';
 
   // Live Weather & Map Telemetry API Key (override via --dart-define in production)
   static const String liveApiKey = String.fromEnvironment(

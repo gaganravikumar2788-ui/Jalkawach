@@ -2,7 +2,9 @@
 URL configuration for jalrakshak_backend project.
 """
 from django.contrib import admin
+from django.conf import settings
 from django.urls import path, include
+from django.views.generic import RedirectView
 from api.views import (
     FloodPredictView,
     PredictMultipleView,
@@ -15,6 +17,7 @@ from api.views import (
 )
 
 urlpatterns = [
+    path('', RedirectView.as_view(url=settings.FRONTEND_URL, permanent=False), name='frontend-home'),
     path('admin/', admin.site.urls),
     path('api/predict-flood/', FloodPredictView.as_view(), name='predict-flood-root'),
     path('api/predict-multiple/', PredictMultipleView.as_view(), name='predict-multiple-root'),

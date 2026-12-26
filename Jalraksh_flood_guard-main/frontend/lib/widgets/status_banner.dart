@@ -30,7 +30,7 @@ class StatusBanner extends StatelessWidget {
 
   factory StatusBanner.liveNotice() {
     return const StatusBanner(
-      text: 'LIVE TELEMETRY: Connected to JalRakshak Django REST API & IMD/CWC Feeds.',
+      text: 'Live weather data and official advisories load when their source is available.',
       icon: Icons.verified_rounded,
       backgroundColor: Color(0xFFE8F5E9),
       foregroundColor: Color(0xFF1B5E20),

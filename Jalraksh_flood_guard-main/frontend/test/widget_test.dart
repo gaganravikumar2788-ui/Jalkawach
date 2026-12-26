@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flood_guard/app.dart';
-import 'package:flood_guard/core/constants/app_constants.dart';
-import 'package:flood_guard/core/services/api_service.dart';
-import 'package:flood_guard/core/services/storage_service.dart';
+import 'package:jalkawach/app.dart';
+import 'package:jalkawach/core/constants/app_constants.dart';
+import 'package:jalkawach/core/services/api_service.dart';
+import 'package:jalkawach/core/services/storage_service.dart';
 
 void main() {
   testWidgets('App splash screen and navigation smoke test', (WidgetTester tester) async {
@@ -12,7 +12,7 @@ void main() {
     final apiService = ApiService(useMockData: true);
 
     await tester.pumpWidget(
-      FloodGuardApp(
+      JalkawachApp(
         storageService: storageService,
         apiService: apiService,
       ),

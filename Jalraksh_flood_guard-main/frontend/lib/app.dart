@@ -15,11 +15,11 @@ import 'providers/contacts_provider.dart';
 import 'providers/safety_provider.dart';
 import 'providers/ml_prediction_provider.dart';
 
-class FloodGuardApp extends StatelessWidget {
+class JalkawachApp extends StatelessWidget {
   final StorageService storageService;
   final ApiService apiService;
 
-  const FloodGuardApp({
+  const JalkawachApp({
     super.key,
     required this.storageService,
     required this.apiService,

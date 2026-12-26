@@ -45,7 +45,7 @@ class HealthCheckView(APIView):
     def get(self, request):
         return Response({
             'status': 'healthy',
-            'service': 'JalRakshak Django Backend API',
+            'service': 'Jalkawach Django Backend API',
             'version': '1.0.0',
             'api_key_configured': bool(getattr(settings, 'LIVE_API_KEY', None)),
             'api_key_masked': 'configured-via-env' if getattr(settings, 'LIVE_API_KEY', None) else None,

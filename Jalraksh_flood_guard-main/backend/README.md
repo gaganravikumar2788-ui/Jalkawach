@@ -1,6 +1,6 @@
-# JalRakshak - Django REST API Backend
+# Jalkawach - Django REST API Backend
 
-This is the production-ready Django REST Framework backend designed for the **JalRakshak** Flutter application (Flood Preparedness & Emergency Alerts for India).
+This is the production-ready Django REST Framework backend designed for the **Jalkawach** Flutter application (Flood Preparedness & Emergency Alerts for India).
 
 ---
 

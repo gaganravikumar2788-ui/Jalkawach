@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime
 from typing import Optional
 
-app = FastAPI(title="JalRakshak API (FastAPI Bridge)", version="1.0.0")
+app = FastAPI(title="Jalkawach API (FastAPI Bridge)", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -23,7 +23,7 @@ app.add_middleware(
 def root():
     return {
         "status": "online",
-        "service": "JalRakshak API",
+        "service": "Jalkawach API",
         "timestamp": datetime.now().isoformat()
     }
 

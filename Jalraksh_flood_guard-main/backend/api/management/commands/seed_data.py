@@ -17,10 +17,10 @@ from api.models import (
 )
 
 class Command(BaseCommand):
-    help = 'Seeds initial demonstration and operational data for JalRakshak flood & emergency monitoring'
+    help = 'Seeds initial demonstration and operational data for Jalkawach flood & emergency monitoring'
 
     def handle(self, *args, **options):
-        self.stdout.write(self.style.NOTICE('Starting database seed for JalRakshak...'))
+        self.stdout.write(self.style.NOTICE('Starting database seed for Jalkawach...'))
 
         # 1. Locations
         locations_data = [
@@ -701,4 +701,4 @@ class Command(BaseCommand):
                 defaults=c_data
             )
 
-        self.stdout.write(self.style.SUCCESS('Successfully seeded JalRakshak backend database!'))
+        self.stdout.write(self.style.SUCCESS('Successfully seeded Jalkawach backend database!'))

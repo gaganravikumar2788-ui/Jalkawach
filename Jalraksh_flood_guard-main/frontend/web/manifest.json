@@ -1,11 +1,11 @@
 {
-    "name": "flood_guard",
-    "short_name": "flood_guard",
+    "name": "Jalkawach",
+    "short_name": "Jalkawach",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Flood safety, hazard maps, and early warnings for communities across India.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

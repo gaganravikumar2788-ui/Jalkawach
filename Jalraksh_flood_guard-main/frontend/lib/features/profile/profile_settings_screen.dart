@@ -79,7 +79,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
 
           const SizedBox(height: 16),
 
-          // 6. About JalRakshak & Disclaimers
+          // 6. About Jalkawach & Disclaimers
           _buildAboutAppCard(context),
 
           const SizedBox(height: 32),
@@ -707,10 +707,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           content: const SingleChildScrollView(
             child: Text(
-              '1. Purpose: JalRakshak is designed purely for public safety, emergency risk alerts, and disaster preparedness.\n\n'
-              '2. Location Data: Your geographic coordinates are processed strictly client-side to pinpoint nearest CWC telemetry gauges and designated shelters.\n\n'
-              '3. Offline Storage: Personal emergency family contacts and safety checklists are stored locally on your device via encrypted SharedPreferences and are never synchronized to commercial ad networks.\n\n'
-              '4. Telemetry Feeds: Official warnings originate from NDMA, IMD, and CWC public bulletins.',
+              '1. Purpose: Jalkawach is designed purely for public safety, emergency risk alerts, and disaster preparedness.\n\n'
+              '2. Location Data: When you request a location-based estimate, the coordinates are sent to the Jalkawach API and environmental data providers to return an estimate and relevant advisories.\n\n'
+              '3. Offline Storage: Family contacts and safety checklist choices are stored in app storage on your device.\n\n'
+              '4. Warnings: Official notices are shown separately when available from NDMA Sachet and its agency feeds. Model estimates are experimental and are not official warnings.',
               style: TextStyle(fontSize: 12.5, height: 1.4),
             ),
           ),

@@ -9,7 +9,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-only-insecure-django-secret-key-placeholder')
 
-DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
+DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
+FRONTEND_URL = os.getenv('FRONTEND_URL', 'https://jalkawach-frontend.onrender.com/')
 
 ALLOWED_HOSTS = [
     h.strip()

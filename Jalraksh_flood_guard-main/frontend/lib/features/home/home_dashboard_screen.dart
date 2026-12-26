@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
@@ -421,103 +423,157 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
   void _showLocationSelectorDialog(
       BuildContext context, AppStateProvider appState) {
-    showModalBottomSheet(
+    final mlProvider = Provider.of<MlPredictionProvider>(context, listen: false);
+    final searchController = TextEditingController();
+    Timer? searchDebounce;
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final ml = ctx.watch<MlPredictionProvider>();
+            final query = searchController.text.trim();
+            final showingSearch = query.length >= 2;
+            return SafeArea(
+              child: SizedBox(
+                height: MediaQuery.of(ctx).size.height * 0.82,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Select River Basin / Region',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 18, 10, 12),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Choose your area', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                                SizedBox(height: 3),
+                                Text('Search states, districts, towns or villages across India', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                              ],
+                            ),
+                          ),
+                          IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
+                        ],
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.pop(ctx),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextField(
+                        controller: searchController,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: 'Type a state, district or village',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: query.isEmpty ? null : IconButton(
+                            icon: const Icon(Icons.clear_rounded),
+                            onPressed: () {
+                              searchController.clear();
+                              mlProvider.clearSearch();
+                              setSheetState(() {});
+                            },
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFFF4F7FB),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                        ),
+                        onChanged: (value) {
+                          searchDebounce?.cancel();
+                          setSheetState(() {});
+                          if (value.trim().length < 2) {
+                            mlProvider.clearSearch();
+                            return;
+                          }
+                          searchDebounce = Timer(const Duration(milliseconds: 350), () {
+                            mlProvider.searchIndianLocations(value);
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: showingSearch
+                          ? _buildLocationSearchResults(ctx, ml, mlProvider)
+                          : ListView.builder(
+                              itemCount: appState.allLocations.length,
+                              itemBuilder: (ctx, i) {
+                                final loc = appState.allLocations[i];
+                                final selected = loc['id'] == appState.selectedLocationId;
+                                return ListTile(
+                                  leading: Icon(selected ? Icons.check_circle_rounded : Icons.location_city_rounded, color: selected ? AppColors.primary : AppColors.textSecondary),
+                                  title: Text(loc['name'], style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? AppColors.primary : AppColors.textPrimary)),
+                                  subtitle: Text('${loc['state']} • ${loc['basin']}', style: const TextStyle(fontSize: 12)),
+                                  trailing: loc['highRisk'] == true ? const Icon(Icons.water_rounded, color: AppColors.riskSevere, size: 18) : null,
+                                  onTap: () {
+                                    appState.changeLocation(loc['id'] as String);
+                                    mlProvider.exploreLocation(
+                                      latitude: (loc['latitude'] as num).toDouble(),
+                                      longitude: (loc['longitude'] as num).toDouble(),
+                                      name: loc['name'] as String,
+                                      state: loc['state'] as String,
+                                    );
+                                    Navigator.pop(ctx);
+                                  },
+                                );
+                              },
+                            ),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: appState.allLocations.length,
-                  itemBuilder: (ctx, i) {
-                    final loc = appState.allLocations[i];
-                    final isSelected = loc['id'] == appState.selectedLocationId;
+            );
+          },
+        );
+      },
+    ).whenComplete(() {
+      searchDebounce?.cancel();
+      searchController.dispose();
+      mlProvider.clearSearch();
+    });
+  }
 
-                    return ListTile(
-                      leading: Icon(
-                        isSelected
-                            ? Icons.check_circle_rounded
-                            : Icons.location_city_rounded,
-                        color: isSelected
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
-                      ),
-                      title: Text(
-                        loc['name'],
-                        style: TextStyle(
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.textPrimary,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${loc['state']} • ${loc['basin']}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      trailing: loc['highRisk'] == true
-                          ? Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppColors.riskSevereBg,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Text(
-                                'Flood Prone',
-                                style: TextStyle(
-                                  color: AppColors.riskSevere,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            )
-                          : null,
-                      onTap: () {
-                        appState.changeLocation(loc['id'] as String);
-                        Provider.of<MlPredictionProvider>(context, listen: false)
-                            .exploreLocation(
-                          latitude: (loc['latitude'] as num).toDouble(),
-                          longitude: (loc['longitude'] as num).toDouble(),
-                          name: loc['name'] as String,
-                          state: loc['state'] as String,
-                        );
-                        Navigator.pop(ctx);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+  Widget _buildLocationSearchResults(
+    BuildContext context,
+    MlPredictionProvider ml,
+    MlPredictionProvider provider,
+  ) {
+    if (ml.isSearching) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (ml.searchError != null) {
+      return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(ml.searchError!, textAlign: TextAlign.center)));
+    }
+    if (!ml.hasSearched) {
+      return const Center(child: Text('Searching locations in India…'));
+    }
+    if (ml.searchResults.isEmpty) {
+      return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No matching places found. Try a nearby town or district name.', textAlign: TextAlign.center)));
+    }
+    return ListView.builder(
+      itemCount: ml.searchResults.length,
+      itemBuilder: (ctx, index) {
+        final place = ml.searchResults[index];
+        return ListTile(
+          leading: const CircleAvatar(backgroundColor: Color(0xFFE7F2FF), child: Icon(Icons.place_rounded, color: AppColors.primary)),
+          title: Text(place.name, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          subtitle: Text([place.district, place.state].where((value) => value.isNotEmpty).join(' • ')),
+          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+          onTap: () {
+            provider.exploreLocation(
+              latitude: place.latitude,
+              longitude: place.longitude,
+              name: place.name,
+              state: place.state,
+              district: place.district,
+            );
+            Navigator.pop(ctx);
+          },
         );
       },
     );
