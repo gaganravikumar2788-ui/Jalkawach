@@ -511,6 +511,13 @@ class _MlPredictionCardState extends State<MlPredictionCard> {
     Color accent,
   ) {
     final f = pred.featuresUsed;
+    String inputValue(String key, String Function(double) format) {
+      final value = f[key];
+      if (pred.imputedFields.contains(key) || value == null) {
+        return 'Model median';
+      }
+      return format(value);
+    }
     final progress = (pred.floodRiskScore / 100.0).clamp(0.0, 1.0);
 
     return Column(
@@ -683,30 +690,37 @@ class _MlPredictionCardState extends State<MlPredictionCard> {
           children: [
             _envChip(
               'Rain Today',
-              '${(f['precipitation_sum'] ?? 0).toStringAsFixed(1)} mm',
+              inputValue('precipitation_sum', (v) => '${v.toStringAsFixed(1)} mm'),
             ),
             _envChip(
               '7-Day Rain',
-              '${(f['precip_7d_sum'] ?? 0).toStringAsFixed(1)} mm',
+              inputValue('precip_7d_sum', (v) => '${v.toStringAsFixed(1)} mm'),
             ),
             _envChip(
               'Temp',
-              '${(f['temperature_2m_mean'] ?? 0).toStringAsFixed(1)} °C',
+              inputValue('temperature_2m_mean', (v) => '${v.toStringAsFixed(1)} °C'),
             ),
             _envChip(
               'Humidity',
-              '${(f['relative_humidity_2m_mean'] ?? 0).toStringAsFixed(0)}%',
+              inputValue('relative_humidity_2m_mean', (v) => '${v.toStringAsFixed(0)}%'),
             ),
             _envChip(
               'Soil Moisture',
-              '${(f['soil_moisture_0_to_7cm_mean'] ?? 0).toStringAsFixed(3)} m³/m³',
+              inputValue('soil_moisture_0_to_7cm_mean', (v) => '${v.toStringAsFixed(3)} m³/m³'),
             ),
             _envChip(
               'River Discharge',
-              '${(f['river_discharge'] ?? 0).toStringAsFixed(2)} m³/s',
+              inputValue('river_discharge', (v) => '${v.toStringAsFixed(2)} m³/s'),
             ),
           ],
         ),
+        if (pred.imputedFields.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Some provider data was unavailable. “Model median” uses the trained model’s learned baseline for those inputs.',
+            style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+          ),
+        ],
 
         // Official Advisories (kept strictly separate from ML estimate)
         if (pred.officialAdvisories.isNotEmpty) ...[

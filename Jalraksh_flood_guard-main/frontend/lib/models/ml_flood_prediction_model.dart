@@ -126,6 +126,7 @@ class MlFloodPredictionModel {
   final String coverageNote;
   final bool dataAvailable;
   final List<String> missingFields;
+  final List<String> imputedFields;
   final Map<String, dynamic> sources;
   final Map<String, double> featuresUsed;
   final bool officialAdvisoriesAvailable;
@@ -155,6 +156,7 @@ class MlFloodPredictionModel {
     required this.coverageNote,
     required this.dataAvailable,
     required this.missingFields,
+    this.imputedFields = const [],
     required this.sources,
     required this.featuresUsed,
     required this.officialAdvisoriesAvailable,
@@ -203,6 +205,9 @@ class MlFloodPredictionModel {
       coverageNote: (covMap['coverage_note'] ?? '').toString(),
       dataAvailable: availMap['available'] == true,
       missingFields: ((availMap['missing_fields'] as List<dynamic>?) ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      imputedFields: ((availMap['imputed_fields'] as List<dynamic>?) ?? [])
           .map((e) => e.toString())
           .toList(),
       sources: (availMap['sources'] as Map<String, dynamic>?) ?? {},
