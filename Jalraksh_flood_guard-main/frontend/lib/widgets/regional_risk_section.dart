@@ -19,6 +19,47 @@ class RegionalRiskSection extends StatefulWidget {
 
 class _RegionalRiskSectionState extends State<RegionalRiskSection> {
   String _selectedState = 'Assam';
+  final TextEditingController _villageSearchController = TextEditingController();
+  List<Map<String, dynamic>> _villages = [];
+  bool _isLoadingVillages = false;
+  String? _villageError;
+  int _visibleVillageLimit = 30;
+  int _villageRequestId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadVillages(_selectedState));
+  }
+
+  @override
+  void dispose() {
+    _villageSearchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadVillages(String state) async {
+    final requestId = ++_villageRequestId;
+    setState(() {
+      _isLoadingVillages = true;
+      _villageError = null;
+      _villages = [];
+      _visibleVillageLimit = 30;
+      _villageSearchController.clear();
+    });
+    try {
+      final result = await widget.provider.apiService.fetchVillagesForState(state);
+      if (!mounted || requestId != _villageRequestId) return;
+      setState(() => _villages = result);
+    } catch (error) {
+      if (!mounted || requestId != _villageRequestId) return;
+      setState(() => _villageError = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted && requestId == _villageRequestId) {
+        setState(() => _isLoadingVillages = false);
+      }
+    }
+  }
 
   Color _riskColor(String category) {
     switch (category.toLowerCase()) {
@@ -50,6 +91,12 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
             'Uttar Pradesh',
             'Andhra Pradesh',
             'Karnataka',
+            'Arunachal Pradesh', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana',
+            'Himachal Pradesh', 'Jharkhand', 'Madhya Pradesh', 'Manipur',
+            'Meghalaya', 'Mizoram', 'Nagaland', 'Punjab', 'Rajasthan', 'Sikkim',
+            'Tamil Nadu', 'Telangana', 'Tripura', 'Uttarakhand', 'Andaman and Nicobar Islands',
+            'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi',
+            'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry',
           ];
     if (provider.selectedRegionState != null &&
         states.contains(provider.selectedRegionState)) {
@@ -110,6 +157,7 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
                         onSelected: (_) {
                           setState(() => _selectedState = st);
                           provider.selectRegionState(st);
+                          _loadVillages(st);
                         },
                       );
                     },
@@ -117,8 +165,10 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
                 ),
                 const SizedBox(height: 12),
                 if (stateDistricts.isEmpty)
-                  const Text(
-                    'Loading regional districts...',
+                  Text(
+                    provider.regionCatalog.isEmpty
+                        ? 'Loading district points...'
+                        : 'No district marker is listed for $_selectedState yet. Search its villages below.',
                     style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                   )
                 else
@@ -147,6 +197,60 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
                       );
                     }).toList(),
                   ),
+                const SizedBox(height: 14),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'VILLAGES & HAMLETS (${_villages.length})',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                    ),
+                    if (_isLoadingVillages)
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Search the state directory, then tap a village for its location-based flood estimate. OpenStreetMap place listings may not include every settlement.',
+                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _villageSearchController,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    prefixIcon: Icon(Icons.search_rounded, size: 18),
+                    hintText: 'Search village or hamlet',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (_) => setState(() => _visibleVillageLimit = 30),
+                ),
+                if (_villageError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(_villageError!, style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
+                  )
+                else if (!_isLoadingVillages && _villages.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('No village listings returned for this state.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  )
+                else ...[
+                  const SizedBox(height: 8),
+                  _buildVillageResults(provider),
+                ],
               ],
             ),
           ),
@@ -249,6 +353,58 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildVillageResults(MlPredictionProvider provider) {
+    final query = _villageSearchController.text.trim().toLowerCase();
+    final filtered = _villages.where((village) {
+      if (query.isEmpty) return true;
+      final name = (village['name'] ?? '').toString().toLowerCase();
+      final district = (village['district'] ?? '').toString().toLowerCase();
+      return name.contains(query) || district.contains(query);
+    }).toList();
+    final visible = filtered.take(_visibleVillageLimit).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (filtered.isNotEmpty)
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: visible.map((village) {
+              final name = (village['name'] ?? '').toString();
+              final district = (village['district'] ?? '').toString();
+              final lat = (village['latitude'] as num?)?.toDouble();
+              final lon = (village['longitude'] as num?)?.toDouble();
+              return ActionChip(
+                avatar: const Icon(Icons.home_work_outlined, size: 15),
+                label: Text(name, style: const TextStyle(fontSize: 11.5)),
+                onPressed: lat == null || lon == null
+                    ? null
+                    : () => provider.exploreLocation(
+                        latitude: lat,
+                        longitude: lon,
+                        name: name,
+                        state: _selectedState,
+                        district: district.isEmpty ? name : district,
+                      ),
+              );
+            }).toList(),
+          )
+        else if (query.isNotEmpty)
+          Text('No villages match “$query”.', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+        if (filtered.length > visible.length)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _visibleVillageLimit += 30),
+              icon: const Icon(Icons.expand_more_rounded, size: 18),
+              label: Text('Show more villages (${visible.length} of ${filtered.length})'),
+            ),
+          ),
       ],
     );
   }

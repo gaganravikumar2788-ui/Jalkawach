@@ -28,10 +28,12 @@ from django.conf import settings
 from django.utils import timezone
 from .ml_service import (
     EnvironmentalDataError,
+    INDIAN_STATES_AND_UTS,
     FLOOD_PRONE_REGIONS_CATALOG,
     ModelLoadError,
     PROTOTYPE_DISCLAIMER,
     fetch_official_ndma_advisories,
+    fetch_indian_villages,
     predict_flood_risk_24h,
     predict_multiple_locations,
     reverse_geocode_india,
@@ -477,8 +479,25 @@ class FloodProneRegionsView(APIView):
         regions = FLOOD_PRONE_REGIONS_CATALOG
         if state_filter:
             regions = [r for r in regions if r['state'].lower() == state_filter]
-        states = sorted({r['state'] for r in FLOOD_PRONE_REGIONS_CATALOG})
+        states = INDIAN_STATES_AND_UTS
         return Response({'states': states, 'regions': regions})
+
+
+class VillageDirectoryView(APIView):
+    def get(self, request):
+        state = (request.query_params.get('state') or '').strip()
+        if not state:
+            return Response({'error': "Query parameter 'state' is required."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            villages = fetch_indian_villages(state)
+        except ValueError as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as exc:
+            return Response(
+                {'error': f'Village directory is temporarily unavailable: {exc}', 'villages': []},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return Response({'state': state, 'count': len(villages), 'source': 'OpenStreetMap', 'villages': villages})
 
 
 class PredictMultipleView(APIView):

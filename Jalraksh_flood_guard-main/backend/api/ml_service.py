@@ -21,6 +21,17 @@ MET_NO_LOCATIONFORECAST_URL = "https://api.met.no/weatherapi/locationforecast/2.
 NASA_POWER_DAILY_URL = "https://power.larc.nasa.gov/api/temporal/daily/point"
 NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 NDMA_SACHET_CAP_URL = "https://sachet.ndma.gov.in/cap_public_website/FetchAllAlertDetails"
+OVERPASS_API_URL = "https://overpass-api.de/api/interpreter"
+
+INDIAN_STATES_AND_UTS = [
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+    "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
+    "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
+    "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana",
+    "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands",
+    "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir",
+    "Ladakh", "Lakshadweep", "Puducherry",
+]
 
 BASE_PROJECT_DIR = Path(settings.BASE_DIR).parent
 DEFAULT_MODEL_PATH = BASE_PROJECT_DIR / "machine-learning" / "models" / "flood_random_forest.joblib"
@@ -80,6 +91,8 @@ _PREDICTION_CACHE: dict[tuple[float, float], tuple[float, dict[str, Any]]] = {}
 _REVERSE_GEO_CACHE: dict[tuple[float, float], dict[str, Any]] = {}
 _NDMA_CACHE: tuple[float, dict[str, Any]] | None = None
 _CACHE_TTL_SECONDS = 180.0
+_VILLAGES_CACHE: dict[str, tuple[float, list[dict[str, Any]]]] = {}
+_VILLAGES_CACHE_TTL_SECONDS = 21600.0
 
 
 class ModelLoadError(RuntimeError):
@@ -278,6 +291,62 @@ def search_india_locations(query: str, count: int = 12) -> dict[str, Any]:
         if results:
             return {"available": True, "results": results}
         return {"available": False, "error": str(exc), "results": []}
+
+
+def fetch_indian_villages(state: str) -> list[dict[str, Any]]:
+    """Fetch and cache named village/hamlet points inside one Indian state from OSM."""
+    canonical = next((name for name in INDIAN_STATES_AND_UTS if name.casefold() == state.strip().casefold()), None)
+    if canonical is None:
+        raise ValueError("Choose an Indian state or union territory.")
+    cached = _VILLAGES_CACHE.get(canonical)
+    now = time.monotonic()
+    if cached and now - cached[0] < _VILLAGES_CACHE_TTL_SECONDS:
+        return cached[1]
+
+    query = (
+        '[out:json][timeout:45];'
+        'area["name"="India"]["boundary"="administrative"]["admin_level"="2"]->.india;'
+        f'rel(area.india)["name"="{canonical}"]["boundary"="administrative"]["admin_level"="4"]->.stateRel;'
+        '.stateRel map_to_area->.stateArea;'
+        '('
+        'node(area.stateArea)["place"~"^(village|hamlet)$"];'
+        'way(area.stateArea)["place"~"^(village|hamlet)$"];'
+        'relation(area.stateArea)["place"~"^(village|hamlet)$"];'
+        ');out center tags;'
+    )
+    response = _HTTP_SESSION.post(
+        OVERPASS_API_URL,
+        data={"data": query},
+        headers={"User-Agent": "Jalkawach/1.0 (https://github.com/gaganravikumar2788-ui/Jalkawach)"},
+        timeout=55,
+    )
+    response.raise_for_status()
+    elements = response.json().get("elements") or []
+    villages: list[dict[str, Any]] = []
+    seen: set[tuple[str, int, int]] = set()
+    for element in elements:
+        tags = element.get("tags") or {}
+        name = str(tags.get("name") or tags.get("name:en") or "").strip()
+        center = element.get("center") or element
+        lat, lon = center.get("lat"), center.get("lon")
+        if not name or lat is None or lon is None:
+            continue
+        lat, lon = float(lat), float(lon)
+        key = (name.casefold(), round(lat * 1000), round(lon * 1000))
+        if key in seen:
+            continue
+        seen.add(key)
+        villages.append({
+            "name": name,
+            "district": tags.get("addr:district") or tags.get("is_in:district") or "",
+            "state": canonical,
+            "latitude": lat,
+            "longitude": lon,
+            "place_type": tags.get("place", "village"),
+        })
+    villages.sort(key=lambda item: (str(item["district"]).casefold(), str(item["name"]).casefold()))
+    _VILLAGES_CACHE[canonical] = (now, villages)
+    return villages
 
 
 def fetch_official_ndma_advisories(state: str | None = None, district: str | None = None) -> dict[str, Any]:

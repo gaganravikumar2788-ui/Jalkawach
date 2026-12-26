@@ -177,6 +177,27 @@ class ApiService {
     }
   }
 
+  Future<List<Map<String, dynamic>>> fetchVillagesForState(String state) async {
+    final uri = _buildRootApiUri(
+      '/api/villages/',
+      queryParameters: {'state': state},
+    );
+    final response = await _client.get(
+      uri,
+      headers: {'Accept': 'application/json'},
+    ).timeout(const Duration(seconds: 65));
+    final decoded = jsonDecode(response.body);
+    if (response.statusCode != 200 || decoded is! Map<String, dynamic>) {
+      final message = decoded is Map<String, dynamic>
+          ? decoded['error']?.toString()
+          : null;
+      throw Exception(message ?? 'Village directory request failed.');
+    }
+    return ((decoded['villages'] as List<dynamic>?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+  }
+
   // -------------------------------------------------------------
   // F1 Secured Weather Radar Zones Service
   // -------------------------------------------------------------

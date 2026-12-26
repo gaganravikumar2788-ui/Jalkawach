@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
@@ -14,13 +16,21 @@ import '../../providers/contacts_provider.dart';
 import '../../providers/ml_prediction_provider.dart';
 import '../../providers/shelters_provider.dart';
 
-/// Flood risk classification rendered on the world hazard map:
+/// Flood risk classification rendered on the India hazard map:
 /// - [high]   -> Red zone   (High risk of coming flood)
 /// - [medium] -> Yellow zone (Medium / moderate flood risk)
 /// - [low]    -> Green zone  (Low / no flood risk)
 enum FloodZoneRisk { high, medium, low }
 
 typedef LatLng = ll.LatLng;
+
+class _HexCell {
+  const _HexCell(this.center, this.points, this.risk);
+
+  final LatLng center;
+  final List<LatLng> points;
+  final FloodZoneRisk risk;
+}
 
 class _MapCamera {
   final LatLng target;
@@ -98,6 +108,7 @@ class WorldFloodZone {
   final double currentPrecipMmH;
   final double dailyPrecipMm;
   final double windSpeedKmh;
+  final double? windDirectionDegrees;
   final double? temperatureC;
   final double? riverDischargeM3s;
   final double? baselineDischargeM3s;
@@ -115,6 +126,7 @@ class WorldFloodZone {
     this.currentPrecipMmH = 0,
     this.dailyPrecipMm = 0,
     this.windSpeedKmh = 0,
+    this.windDirectionDegrees,
     this.temperatureC,
     this.riverDischargeM3s,
     this.baselineDischargeM3s,
@@ -135,6 +147,7 @@ class WorldFloodZone {
     double? currentPrecipMmH,
     double? dailyPrecipMm,
     double? windSpeedKmh,
+    double? windDirectionDegrees,
     double? temperatureC,
     double? riverDischargeM3s,
     double? baselineDischargeM3s,
@@ -152,6 +165,7 @@ class WorldFloodZone {
       currentPrecipMmH: currentPrecipMmH ?? this.currentPrecipMmH,
       dailyPrecipMm: dailyPrecipMm ?? this.dailyPrecipMm,
       windSpeedKmh: windSpeedKmh ?? this.windSpeedKmh,
+      windDirectionDegrees: windDirectionDegrees ?? this.windDirectionDegrees,
       temperatureC: temperatureC ?? this.temperatureC,
       riverDischargeM3s: riverDischargeM3s ?? this.riverDischargeM3s,
       baselineDischargeM3s: baselineDischargeM3s ?? this.baselineDischargeM3s,
@@ -168,11 +182,6 @@ class WorldHazardMapScreen extends StatefulWidget {
 }
 
 class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
-  static const _MapCamera _worldCamera = _MapCamera(
-    target: LatLng(20.0, 15.0),
-    zoom: 2.0,
-  );
-
   static const _MapCamera _indiaCamera = _MapCamera(
     target: LatLng(22.9734, 78.6569),
     zoom: 4.8,
@@ -185,6 +194,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   bool _showZones = true;
   bool _showMarkers = true;
   bool _showShelters = true;
+  bool _showWind = true;
   bool _isLoadingLive = false;
   bool _isSearching = false;
   bool _isCheckingTap = false;
@@ -194,9 +204,37 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
 
   WorldFloodZone? _tappedZone;
   List<WorldFloodZone> _zones = [];
+  List<_HexCell> _hexCells = [];
 
-  // Global river basins monitored across 6 continents (excludes prohibited territories).
-  // Initial risk defaults to low until live Open-Meteo Forecast + GloFAS data arrives.
+  // A simplified mainland outline is used only to keep the equal-size hex grid
+  // off neighboring countries. Risk itself comes from the nearest live Indian
+  // monitoring point, not from the outline.
+  static const List<LatLng> _indiaOutline = [
+    LatLng(35.5, 76.8), LatLng(35.2, 78.0), LatLng(34.2, 79.0),
+    LatLng(33.2, 79.2), LatLng(32.0, 78.8), LatLng(30.8, 79.4),
+    LatLng(29.7, 80.4), LatLng(28.6, 80.7), LatLng(27.4, 82.0),
+    LatLng(26.8, 84.0), LatLng(26.9, 86.0), LatLng(27.5, 88.1),
+    LatLng(26.8, 88.8), LatLng(25.8, 89.8), LatLng(24.8, 89.1),
+    LatLng(23.6, 89.0), LatLng(22.6, 89.3), LatLng(21.5, 90.2),
+    LatLng(21.5, 91.2), LatLng(22.4, 92.2), LatLng(23.2, 92.5),
+    LatLng(24.4, 93.1), LatLng(25.5, 94.5), LatLng(26.7, 95.8),
+    LatLng(28.2, 97.4), LatLng(27.2, 96.5), LatLng(26.1, 95.5),
+    LatLng(25.0, 94.7), LatLng(24.0, 94.0), LatLng(23.0, 93.4),
+    LatLng(22.0, 92.8), LatLng(21.5, 92.0), LatLng(21.5, 90.5),
+    LatLng(21.5, 89.0), LatLng(21.2, 87.5), LatLng(20.2, 85.7),
+    LatLng(18.5, 83.8), LatLng(16.5, 82.2), LatLng(14.0, 80.6),
+    LatLng(12.0, 80.0), LatLng(10.0, 79.5), LatLng(8.0, 77.8),
+    LatLng(8.5, 76.5), LatLng(10.0, 75.3), LatLng(12.0, 74.5),
+    LatLng(14.0, 73.8), LatLng(16.0, 73.2), LatLng(18.0, 72.7),
+    LatLng(20.0, 72.0), LatLng(21.5, 70.5), LatLng(23.0, 68.5),
+    LatLng(24.3, 68.7), LatLng(25.4, 70.3), LatLng(26.7, 70.2),
+    LatLng(28.0, 70.4), LatLng(29.2, 71.2), LatLng(30.4, 72.6),
+    LatLng(31.8, 74.0), LatLng(33.2, 74.5), LatLng(34.3, 75.0),
+    LatLng(35.5, 76.8),
+  ];
+
+  // Bundled fallback points are India-only. The live India district catalog
+  // replaces this list when the backend is reachable.
   static const List<WorldFloodZone> _seedZones = [
     // South & Southeast Asia
     WorldFloodZone(
@@ -504,15 +542,53 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   @override
   void initState() {
     super.initState();
-    _zones = List<WorldFloodZone>.from(_seedZones);
+    _zones = _seedZones.where((zone) => zone.country == 'India').toList();
+    _hexCells = _buildHexCells();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<SheltersProvider>(context, listen: false).loadShelters();
       final mlProv = Provider.of<MlPredictionProvider>(context, listen: false);
       if (mlProv.gpsLatitude == null && !mlProv.isLoading) {
         mlProv.detectGpsAndPredict(switchToMyLocation: false);
       }
-      _fetchGlobalFloodData();
+      final apiBase = Provider.of<AppStateProvider>(context, listen: false)
+          .apiService.baseUrl;
+      _loadIndiaRegions(apiBase).then((_) => _fetchGlobalFloodData());
     });
+  }
+
+  Future<void> _loadIndiaRegions(String apiBase) async {
+    try {
+      final base = Uri.parse(apiBase);
+      final response = await http
+          .get(base.replace(path: '/api/regions/', query: null))
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return;
+      final payload = jsonDecode(response.body) as Map<String, dynamic>;
+      final regions = payload['regions'] as List<dynamic>? ?? const [];
+      final loaded = <WorldFloodZone>[];
+      for (final item in regions.whereType<Map<String, dynamic>>()) {
+        final lat = (item['latitude'] as num?)?.toDouble();
+        final lon = (item['longitude'] as num?)?.toDouble();
+        if (lat == null || lon == null) continue;
+        final state = (item['state'] ?? 'India').toString();
+        loaded.add(WorldFloodZone(
+          id: (item['id'] ?? '${lat}_$lon').toString(),
+          name: (item['name'] ?? state).toString(),
+          country: 'India',
+          basin: '${item['district'] ?? item['name'] ?? 'District'}, $state',
+          center: LatLng(lat, lon),
+          risk: FloodZoneRisk.low,
+        ));
+      }
+      if (loaded.isNotEmpty && mounted) {
+        setState(() {
+          _zones = loaded;
+          _hexCells = _buildHexCells();
+        });
+      }
+    } catch (_) {
+      // Keep the bundled India-only seeds available when the catalog is offline.
+    }
   }
 
   @override
@@ -563,6 +639,66 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     return FloodZoneRisk.low;
   }
 
+  bool _isInsideIndia(LatLng point) {
+    var inside = false;
+    for (var i = 0, j = _indiaOutline.length - 1;
+        i < _indiaOutline.length;
+        j = i++) {
+      final a = _indiaOutline[i];
+      final b = _indiaOutline[j];
+      final crosses = (a.latitude > point.latitude) !=
+          (b.latitude > point.latitude);
+      if (crosses &&
+          point.longitude <
+              (b.longitude - a.longitude) *
+                      (point.latitude - a.latitude) /
+                      (b.latitude - a.latitude) +
+                  a.longitude) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  double _distanceKm(LatLng a, LatLng b) =>
+      const ll.Distance().as(ll.LengthUnit.Kilometer, a, b);
+
+  List<_HexCell> _buildHexCells() {
+    if (_zones.isEmpty) return const [];
+    final liveZones = _zones.where((zone) => zone.isLiveData).toList();
+    if (liveZones.isEmpty) return const [];
+    const radiusLat = 0.25; // About 28 km per hexagon side.
+    final rowStep = math.sqrt(3) * radiusLat;
+    final radiusLon = radiusLat / math.cos(22 * math.pi / 180);
+    final columnStep = radiusLon * 1.5;
+    final cells = <_HexCell>[];
+    var column = 0;
+    for (var lon = 68.0; lon <= 97.6; lon += columnStep) {
+      final latitudeOffset = column.isOdd ? rowStep / 2 : 0.0;
+      for (var lat = 7.0 + latitudeOffset;
+          lat <= 35.6;
+          lat += rowStep) {
+        final center = LatLng(lat, lon);
+        if (!_isInsideIndia(center)) continue;
+        final vertices = List<LatLng>.generate(6, (index) {
+          final angle = index * math.pi / 3;
+          return LatLng(
+            center.latitude + radiusLat * math.sin(angle),
+            center.longitude + radiusLon * math.cos(angle),
+          );
+        });
+        if (vertices.any((vertex) => !_isInsideIndia(vertex))) continue;
+        final nearest = liveZones.reduce((a, b) =>
+            _distanceKm(a.center, center) <= _distanceKm(b.center, center)
+                ? a
+                : b);
+        cells.add(_HexCell(center, vertices, nearest.risk));
+      }
+      column++;
+    }
+    return cells;
+  }
+
   List<Map<String, dynamic>> _parseBatchResponse(String body) {
     final decoded = jsonDecode(body);
     if (decoded is List) {
@@ -591,7 +727,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     final forecastUri = Uri.parse(
       'https://api.open-meteo.com/v1/forecast'
       '?latitude=$lats&longitude=$lons'
-      '&current=precipitation,rain,wind_speed_10m,temperature_2m'
+      '&current=precipitation,rain,wind_speed_10m,wind_direction_10m,temperature_2m'
       '&daily=precipitation_sum&forecast_days=2&timezone=GMT',
     );
     final floodUri = Uri.parse(
@@ -630,6 +766,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
       double currentPrecip = base.currentPrecipMmH;
       double dailyPrecip = base.dailyPrecipMm;
       double windKmh = base.windSpeedKmh;
+      double? windDirection = base.windDirectionDegrees;
       double? tempC = base.temperatureC;
       double? latestDischarge = base.riverDischargeM3s;
       double? baselineDischarge = base.baselineDischargeM3s;
@@ -644,6 +781,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
               (curr['rain'] as num?)?.toDouble() ??
               0.0;
           windKmh = (curr['wind_speed_10m'] as num?)?.toDouble() ?? 0.0;
+          windDirection = (curr['wind_direction_10m'] as num?)?.toDouble();
           tempC = (curr['temperature_2m'] as num?)?.toDouble();
           live = true;
         }
@@ -695,6 +833,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
           currentPrecipMmH: currentPrecip,
           dailyPrecipMm: dailyPrecip,
           windSpeedKmh: windKmh,
+          windDirectionDegrees: windDirection,
           temperatureC: tempC,
           riverDischargeM3s: latestDischarge,
           baselineDischargeM3s: baselineDischarge,
@@ -709,6 +848,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
 
     setState(() {
       _zones = updated;
+      _hexCells = _buildHexCells();
       _isLoadingLive = false;
       if (anyLiveSuccess) {
         _lastUpdatedLabel = 'Updated $timeStr';
@@ -729,6 +869,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     double currentPrecip = 0;
     double dailyPrecip = 0;
     double windKmh = 0;
+    double? windDirection;
     double? tempC;
     double? latestDischarge;
     double? baselineDischarge;
@@ -741,7 +882,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
               Uri.parse(
                 'https://api.open-meteo.com/v1/forecast'
                 '?latitude=$latStr&longitude=$lonStr'
-                '&current=precipitation,rain,wind_speed_10m,temperature_2m'
+                '&current=precipitation,rain,wind_speed_10m,wind_direction_10m,temperature_2m'
                 '&daily=precipitation_sum&forecast_days=2&timezone=GMT',
               ),
             )
@@ -767,6 +908,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
               (curr['rain'] as num?)?.toDouble() ??
               0.0;
           windKmh = (curr['wind_speed_10m'] as num?)?.toDouble() ?? 0.0;
+          windDirection = (curr['wind_direction_10m'] as num?)?.toDouble();
           tempC = (curr['temperature_2m'] as num?)?.toDouble();
           live = true;
         }
@@ -816,7 +958,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     return WorldFloodZone(
       id: 'tapped_${latStr}_$lonStr',
       name: name ?? 'Selected Location',
-      country: country ?? 'Global Coordinate',
+      country: country ?? 'India',
       basin: basin ?? '$latStr, $lonStr',
       center: point,
       risk: risk,
@@ -825,6 +967,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
       currentPrecipMmH: currentPrecip,
       dailyPrecipMm: dailyPrecip,
       windSpeedKmh: windKmh,
+      windDirectionDegrees: windDirection,
       temperatureC: tempC,
       riverDischargeM3s: latestDischarge,
       baselineDischargeM3s: baselineDischarge,
@@ -833,6 +976,12 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   }
 
   Future<void> _handleMapTap(LatLng point) async {
+    if (!_isInsideIndia(point)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Hazard checks are available for India only.')),
+      );
+      return;
+    }
     if (_isCheckingTap) return;
     setState(() => _isCheckingTap = true);
 
@@ -870,7 +1019,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
           .get(
             Uri.parse(
               'https://geocoding-api.open-meteo.com/v1/search'
-              '?name=${Uri.encodeQueryComponent(query)}&count=1&language=en&format=json',
+              '?name=${Uri.encodeQueryComponent(query)}&count=1&language=en&format=json&countryCode=IN',
             ),
           )
           .timeout(const Duration(seconds: 8));
@@ -886,11 +1035,20 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
           final admin1 = (first['admin1'] ?? '').toString();
           final target = LatLng(lat, lon);
 
+          if (!_isInsideIndia(target)) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Search is limited to locations in India.')),
+              );
+            }
+            return;
+          }
+
           await _moveCamera(_MapCamera(target: target, zoom: 6.0));
           final zone = await _fetchSingleZone(
             point: target,
             name: name,
-            country: country.isEmpty ? 'Global' : country,
+            country: 'India',
             basin: admin1.isEmpty ? 'Flood Risk Check' : '$admin1 Region',
           );
           if (!mounted) return;
@@ -938,7 +1096,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   }
 
   // ---------------------------------------------------------------------------
-  // OpenStreetMap risk circles and marker layers.
+  // India-only equal-size hex cells and marker layers.
   // ---------------------------------------------------------------------------
   List<WorldFloodZone> get _visibleZones {
     if (_activeFilter == null) return _zones;
@@ -946,7 +1104,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   }
 
   int _countByRisk(FloodZoneRisk risk) =>
-      _zones.where((z) => z.risk == risk).length;
+      _hexCells.where((cell) => cell.risk == risk).length;
 
   Widget _buildOpenStreetMap({
     required LatLng currentLocation,
@@ -954,29 +1112,16 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     required List<ShelterModel> shelters,
     required List<MlFloodPredictionModel> predictions,
   }) {
-    final circles = <fm.CircleMarker>[];
+    final hexagons = <fm.Polygon>[];
     if (_showZones) {
-      for (final zone in _visibleZones) {
-        circles.add(
-          fm.CircleMarker(
-            point: zone.center,
-            radius: zone.outerRadiusMeters,
-            useRadiusInMeter: true,
-            color: zone.risk.color.withAlpha(65),
-            borderColor: zone.risk.borderColor.withAlpha(190),
-            borderStrokeWidth: 1.5,
-          ),
-        );
-        circles.add(
-          fm.CircleMarker(
-            point: zone.center,
-            radius: zone.coreRadiusMeters,
-            useRadiusInMeter: true,
-            color: zone.risk.color.withAlpha(100),
-            borderColor: zone.risk.borderColor,
-            borderStrokeWidth: 1.5,
-          ),
-        );
+      for (final cell in _hexCells) {
+        if (_activeFilter != null && cell.risk != _activeFilter) continue;
+        hexagons.add(fm.Polygon(
+          points: cell.points,
+          color: cell.risk.color.withAlpha(72),
+          borderColor: cell.risk.borderColor.withAlpha(190),
+          borderStrokeWidth: 0.7,
+        ));
       }
     }
 
@@ -1001,8 +1146,8 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
           ),
         );
       }
-      markers.add(
-        fm.Marker(
+      if (_isInsideIndia(currentLocation)) {
+        markers.add(fm.Marker(
           point: currentLocation,
           width: 42,
           height: 42,
@@ -1014,9 +1159,11 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
               color: Color(0xFF0284C7),
             ),
           ),
-        ),
-      );
-      for (final prediction in predictions.where((p) => p.dataAvailable)) {
+        ));
+      }
+      for (final prediction in predictions.where((p) =>
+          p.dataAvailable &&
+          _isInsideIndia(LatLng(p.latitude, p.longitude)))) {
         final risk = _classifyFromMlPrediction(prediction);
         if (_activeFilter != null && _activeFilter != risk) continue;
         markers.add(
@@ -1034,20 +1181,28 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         );
       }
       if (_showShelters) {
-        for (final shelter in shelters) {
+        for (final shelter in shelters.where((s) =>
+            _isInsideIndia(LatLng(s.latitude, s.longitude)))) {
           markers.add(
             fm.Marker(
               point: LatLng(shelter.latitude, shelter.longitude),
-              width: 34,
-              height: 34,
+              width: 30,
+              height: 30,
               child: IconButton(
                 tooltip: shelter.name,
                 padding: EdgeInsets.zero,
                 onPressed: () => _showShelterDetailsSheet(context, shelter),
-                icon: const Icon(
-                  Icons.health_and_safety_rounded,
-                  color: Color(0xFF0891B2),
-                  size: 27,
+                icon: ClipPath(
+                  clipper: _HexagonClipper(),
+                  child: Container(
+                    color: const Color(0xFF0E7490),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.health_and_safety_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1055,14 +1210,38 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         }
       }
     }
+    if (_showWind) {
+      for (final zone in _zones.where((z) => z.windDirectionDegrees != null)) {
+        final direction = (zone.windDirectionDegrees! + 180) % 360;
+        markers.add(fm.Marker(
+          point: zone.center,
+          width: 30,
+          height: 30,
+          child: Tooltip(
+            message: 'Wind ${zone.windSpeedKmh.toStringAsFixed(0)} km/h',
+            child: Transform.rotate(
+              angle: direction * math.pi / 180,
+              child: const Icon(Icons.navigation_rounded,
+                  size: 20, color: Color(0xFF0F172A)),
+            ),
+          ),
+        ));
+      }
+    }
 
     return fm.FlutterMap(
       mapController: _openStreetMapController,
       options: fm.MapOptions(
         initialCenter: const LatLng(22.9734, 78.6569),
-        initialZoom: 4.5,
-        minZoom: 1,
-        maxZoom: 18,
+        initialZoom: 4.8,
+        minZoom: 4.2,
+        maxZoom: 14,
+        cameraConstraint: fm.CameraConstraint.contain(
+          bounds: fm.LatLngBounds(
+            const LatLng(6.4, 67.5),
+            const LatLng(37.8, 98.0),
+          ),
+        ),
         onTap: (_, point) =>
             _handleMapTap(LatLng(point.latitude, point.longitude)),
       ),
@@ -1072,7 +1251,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
           userAgentPackageName: 'com.jalkawach.app',
           maxZoom: 19,
         ),
-        if (circles.isNotEmpty) fm.CircleLayer(circles: circles),
+        if (hexagons.isNotEmpty) fm.PolygonLayer(polygons: hexagons),
         if (markers.isNotEmpty) fm.MarkerLayer(markers: markers),
         const fm.RichAttributionWidget(
           attributions: [
@@ -1121,7 +1300,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: const Text(
-                    'WORLD',
+                    'INDIA',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w900,
@@ -1133,7 +1312,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
-                    'Global Flood Hazard Map',
+                    'India Flood Hazard Map',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
@@ -1142,8 +1321,8 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
             ),
             Text(
               _isLoadingLive
-                  ? 'Loading live global flood & rainfall telemetry...'
-                  : 'Red: High Risk • Yellow: Medium • Green: No Flood',
+                  ? 'Loading India rainfall and river outlook...'
+                  : 'Hexagons • Red: High • Yellow: Watch • Green: Lower risk',
               style: const TextStyle(
                 fontSize: 11,
                 color: Color(0xFF94A3B8),
@@ -1205,6 +1384,11 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                 _buildSearchBar(context),
                 const SizedBox(height: 8),
                 _buildRiskFilterStrip(),
+                const SizedBox(height: 4),
+                const Text(
+                  'Each hex uses the nearest monitored Indian district’s live rainfall and river outlook. Blank areas mean no nearby live sample.',
+                  style: TextStyle(color: Colors.white, fontSize: 10.5, height: 1.2),
+                ),
                 if (_statusMessage != null) ...[
                   const SizedBox(height: 6),
                   Container(
@@ -1268,12 +1452,6 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
             child: Column(
               children: [
                 _buildControlBtn(
-                  icon: Icons.public_rounded,
-                  tooltip: 'World Overview',
-                  onTap: () => _moveCamera(_worldCamera),
-                ),
-                const SizedBox(height: 8),
-                _buildControlBtn(
                   icon: Icons.my_location_rounded,
                   tooltip: 'Center on My Basin',
                   onTap: () => _moveCamera(
@@ -1283,7 +1461,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                 const SizedBox(height: 8),
                 _buildControlBtn(
                   icon: Icons.center_focus_strong_rounded,
-                  tooltip: 'Focus India',
+                  tooltip: 'India overview',
                   onTap: () => _moveCamera(_indiaCamera),
                 ),
                 const SizedBox(height: 8),
@@ -1325,7 +1503,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         style: const TextStyle(color: Colors.white, fontSize: 13),
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: 'Search any city or river basin in the world...',
+          hintText: 'Search an Indian city, district, or river basin...',
           hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
           prefixIcon: const Icon(
             Icons.search_rounded,
@@ -1618,6 +1796,23 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   // ---------------------------------------------------------------------------
   void _showZoneDetailsSheet(BuildContext context, WorldFloodZone zone) {
     final ratio = zone.dischargeRatio;
+    final indiaShelters = context.read<SheltersProvider>().allShelters.where(
+      (shelter) => _isInsideIndia(LatLng(shelter.latitude, shelter.longitude)),
+    );
+    ShelterModel? nearestShelter;
+    var nearestShelterDistance = double.infinity;
+    for (final shelter in indiaShelters) {
+      final distance = _distanceKm(
+        zone.center,
+        LatLng(shelter.latitude, shelter.longitude),
+      );
+      if (distance < nearestShelterDistance) {
+        nearestShelter = shelter;
+        nearestShelterDistance = distance;
+      }
+    }
+    final selectedShelter = nearestShelter;
+    final selectedShelterDistance = nearestShelterDistance;
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF0F172A),
@@ -1760,6 +1955,41 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                 ],
               ),
               const SizedBox(height: 10),
+              if (selectedShelter != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF164E63),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF0891B2)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('NEAREST LISTED SHELTER', style: TextStyle(
+                        fontSize: 10, fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5, color: Color(0xFF67E8F9),
+                      )),
+                      const SizedBox(height: 4),
+                      Text(selectedShelter.name, style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white,
+                      )),
+                      Text(
+                        '${selectedShelterDistance.toStringAsFixed(1)} km • ${selectedShelter.district}, ${selectedShelter.state}',
+                        style: const TextStyle(fontSize: 11, color: Color(0xFFCFFAFE)),
+                      ),
+                      const SizedBox(height: 3),
+                      const Text('Confirm access and current availability with local authorities before traveling.',
+                        style: TextStyle(fontSize: 10.5, color: Color(0xFFBAE6FD))),
+                    ],
+                  ),
+                )
+              else
+                const Text('No shelter is listed near this hexagon.', style: TextStyle(
+                  fontSize: 11, color: Color(0xFFCBD5E1),
+                )),
+              const SizedBox(height: 10),
               Text(
                 zone.isLiveData
                     ? 'Source: Live Open-Meteo Forecast & GloFAS River Discharge API. Informational estimate only — always follow official government alerts.'
@@ -1895,14 +2125,14 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                   const Divider(height: 22, color: Color(0xFF334155)),
                   SwitchListTile(
                     title: const Text(
-                      'Flood Risk Zone Circles',
+                      'Flood Risk Hexagons',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),
                     ),
                     subtitle: const Text(
-                      'Red (High), Yellow (Medium), Green (No Flood)',
+                      'Equal-size cells: Red (High), Yellow (Watch), Green (Lower)',
                       style: TextStyle(color: Color(0xFF94A3B8)),
                     ),
                     value: _showZones,
@@ -1948,6 +2178,22 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                     onChanged: (val) {
                       setSheetState(() => _showShelters = val);
                       setState(() => _showShelters = val);
+                    },
+                  ),
+                  SwitchListTile(
+                    title: const Text(
+                      'Wind Direction',
+                      style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
+                    subtitle: const Text(
+                      'Arrows show forecast wind movement at monitored districts',
+                      style: TextStyle(color: Color(0xFF94A3B8)),
+                    ),
+                    value: _showWind,
+                    activeThumbColor: const Color(0xFF64748B),
+                    onChanged: (val) {
+                      setSheetState(() => _showWind = val);
+                      setState(() => _showWind = val);
                     },
                   ),
                   const SizedBox(height: 10),
@@ -2197,4 +2443,27 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
       ),
     );
   }
+}
+
+class _HexagonClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    for (var i = 0; i < 6; i++) {
+      final angle = -math.pi / 2 + i * math.pi / 3;
+      final point = Offset(
+        size.width / 2 + size.width / 2 * math.cos(angle),
+        size.height / 2 + size.height / 2 * math.sin(angle),
+      );
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    return path..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
