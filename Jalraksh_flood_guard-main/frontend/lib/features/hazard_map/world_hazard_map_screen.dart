@@ -184,7 +184,7 @@ class WorldHazardMapScreen extends StatefulWidget {
 class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   static const _MapCamera _indiaCamera = _MapCamera(
     target: LatLng(22.9734, 78.6569),
-    zoom: 4.8,
+    zoom: 4.2,
   );
 
   final fm.MapController _openStreetMapController = fm.MapController();
@@ -221,9 +221,10 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     LatLng(28.2, 97.4), LatLng(27.2, 96.5), LatLng(26.1, 95.5),
     LatLng(25.0, 94.7), LatLng(24.0, 94.0), LatLng(23.0, 93.4),
     LatLng(22.0, 92.8), LatLng(21.5, 92.0), LatLng(21.5, 90.5),
-    LatLng(21.5, 89.0), LatLng(21.2, 87.5), LatLng(20.2, 85.7),
-    LatLng(18.5, 83.8), LatLng(16.5, 82.2), LatLng(14.0, 80.6),
-    LatLng(12.0, 80.0), LatLng(10.0, 79.5), LatLng(8.0, 77.8),
+    LatLng(21.5, 89.0), LatLng(21.2, 87.5), LatLng(20.5, 86.8),
+    LatLng(19.5, 85.8), LatLng(18.2, 84.5), LatLng(17.5, 83.4),
+    LatLng(16.3, 82.7), LatLng(14.0, 80.8), LatLng(12.0, 80.4),
+    LatLng(10.0, 80.2), LatLng(8.0, 77.5), LatLng(8.3, 77.2),
     LatLng(8.5, 76.5), LatLng(10.0, 75.3), LatLng(12.0, 74.5),
     LatLng(14.0, 73.8), LatLng(16.0, 73.2), LatLng(18.0, 72.7),
     LatLng(20.0, 72.0), LatLng(21.5, 70.5), LatLng(23.0, 68.5),
@@ -324,6 +325,23 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
       outerRadiusMeters: 200000,
       coreRadiusMeters: 78000,
     ),
+    // Offline samples preserve Seven Sisters and Tamil Nadu/east-coast reach.
+    WorldFloodZone(id: 'in_pasighat', name: 'Pasighat', country: 'India', basin: 'East Siang, Arunachal Pradesh', center: LatLng(28.0669, 95.3268), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_itanagar', name: 'Itanagar', country: 'India', basin: 'Papum Pare, Arunachal Pradesh', center: LatLng(27.0844, 93.6053), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_dibrugarh', name: 'Dibrugarh', country: 'India', basin: 'Dibrugarh, Assam', center: LatLng(27.4728, 94.9120), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_imphal', name: 'Imphal', country: 'India', basin: 'Imphal West, Manipur', center: LatLng(24.8170, 93.9368), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_thoubal', name: 'Thoubal', country: 'India', basin: 'Thoubal, Manipur', center: LatLng(24.6388, 94.0100), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_tura', name: 'Tura', country: 'India', basin: 'West Garo Hills, Meghalaya', center: LatLng(25.5140, 90.2020), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_shillong', name: 'Shillong', country: 'India', basin: 'East Khasi Hills, Meghalaya', center: LatLng(25.5788, 91.8933), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_aizawl', name: 'Aizawl', country: 'India', basin: 'Aizawl, Mizoram', center: LatLng(23.7271, 92.7176), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_lunglei', name: 'Lunglei', country: 'India', basin: 'Lunglei, Mizoram', center: LatLng(22.8897, 92.7360), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_dimapur', name: 'Dimapur', country: 'India', basin: 'Dimapur, Nagaland', center: LatLng(25.9091, 93.7266), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_kohima', name: 'Kohima', country: 'India', basin: 'Kohima, Nagaland', center: LatLng(25.6751, 94.1086), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_agartala', name: 'Agartala', country: 'India', basin: 'West Tripura', center: LatLng(23.8315, 91.2868), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_sonamura', name: 'Sonamura', country: 'India', basin: 'Sepahijala, Tripura', center: LatLng(23.4758, 91.2659), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_chennai', name: 'Chennai', country: 'India', basin: 'Adyar-Cooum Basin', center: LatLng(13.0827, 80.2707), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_visakhapatnam', name: 'Visakhapatnam', country: 'India', basin: 'Visakhapatnam Coast', center: LatLng(17.6868, 83.2185), risk: FloodZoneRisk.low),
+    WorldFloodZone(id: 'in_kanyakumari', name: 'Kanyakumari', country: 'India', basin: 'Southern Tamil Nadu Coast', center: LatLng(8.0883, 77.5385), risk: FloodZoneRisk.low),
     WorldFloodZone(
       id: 'bd_dhaka',
       name: 'Dhaka',
@@ -729,7 +747,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
             center.longitude + radiusLon * math.cos(angle),
           );
         });
-        if (vertices.any((vertex) => !_isInsideIndia(vertex))) continue;
+        if (vertices.where(_isInsideIndia).length < 3) continue;
         final nearest = liveZones.reduce((a, b) =>
             _distanceKm(a.center, center) <= _distanceKm(b.center, center)
                 ? a
@@ -1275,7 +1293,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
       mapController: _openStreetMapController,
       options: fm.MapOptions(
         initialCenter: const LatLng(22.9734, 78.6569),
-        initialZoom: 4.8,
+        initialZoom: 4.2,
         minZoom: 4.2,
         maxZoom: 14,
         cameraConstraint: fm.CameraConstraint.contain(
