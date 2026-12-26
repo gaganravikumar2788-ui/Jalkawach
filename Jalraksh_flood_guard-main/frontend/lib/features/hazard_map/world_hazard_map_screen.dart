@@ -1,11 +1,12 @@
-import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart' as fm;
+import 'package:latlong2/latlong.dart' as ll;
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+
 import '../../models/ml_flood_prediction_model.dart';
 import '../../models/shelter_model.dart';
 import '../../providers/app_state_provider.dart';
@@ -13,11 +14,20 @@ import '../../providers/contacts_provider.dart';
 import '../../providers/ml_prediction_provider.dart';
 import '../../providers/shelters_provider.dart';
 
-/// Flood risk classification rendered on the World Google Map:
+/// Flood risk classification rendered on the world hazard map:
 /// - [high]   -> Red zone   (High risk of coming flood)
 /// - [medium] -> Yellow zone (Medium / moderate flood risk)
 /// - [low]    -> Green zone  (Low / no flood risk)
 enum FloodZoneRisk { high, medium, low }
+
+typedef LatLng = ll.LatLng;
+
+class _MapCamera {
+  final LatLng target;
+  final double zoom;
+
+  const _MapCamera({required this.target, required this.zoom});
+}
 
 extension FloodZoneRiskStyle on FloodZoneRisk {
   String get label {
@@ -72,17 +82,6 @@ extension FloodZoneRiskStyle on FloodZoneRisk {
         return const Color(0xFFA16207);
       case FloodZoneRisk.low:
         return const Color(0xFF166534);
-    }
-  }
-
-  double get markerHue {
-    switch (this) {
-      case FloodZoneRisk.high:
-        return BitmapDescriptor.hueRed;
-      case FloodZoneRisk.medium:
-        return BitmapDescriptor.hueYellow;
-      case FloodZoneRisk.low:
-        return BitmapDescriptor.hueGreen;
     }
   }
 }
@@ -169,20 +168,19 @@ class WorldHazardMapScreen extends StatefulWidget {
 }
 
 class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
-  static const CameraPosition _worldCamera = CameraPosition(
+  static const _MapCamera _worldCamera = _MapCamera(
     target: LatLng(20.0, 15.0),
     zoom: 2.0,
   );
 
-  static const CameraPosition _indiaCamera = CameraPosition(
+  static const _MapCamera _indiaCamera = _MapCamera(
     target: LatLng(22.9734, 78.6569),
     zoom: 4.8,
   );
 
-  final Completer<GoogleMapController> _mapControllerCompleter = Completer();
+  final fm.MapController _openStreetMapController = fm.MapController();
   final TextEditingController _searchController = TextEditingController();
 
-  MapType _mapType = MapType.normal;
   bool _showLegend = true;
   bool _showZones = true;
   bool _showMarkers = true;
@@ -503,12 +501,6 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     ),
   ];
 
-  bool get _isGoogleMapsSupported {
-    if (kIsWeb) return true;
-    return defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS;
-  }
-
   @override
   void initState() {
     super.initState();
@@ -538,7 +530,8 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     double? riverDischarge,
     double? baselineDischarge,
   }) {
-    final double? ratio = (riverDischarge != null &&
+    final double? ratio =
+        (riverDischarge != null &&
             baselineDischarge != null &&
             baselineDischarge > 0.05)
         ? riverDischarge / baselineDischarge
@@ -588,8 +581,12 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
       _statusMessage = null;
     });
 
-    final lats = _zones.map((z) => z.center.latitude.toStringAsFixed(4)).join(',');
-    final lons = _zones.map((z) => z.center.longitude.toStringAsFixed(4)).join(',');
+    final lats = _zones
+        .map((z) => z.center.latitude.toStringAsFixed(4))
+        .join(',');
+    final lons = _zones
+        .map((z) => z.center.longitude.toStringAsFixed(4))
+        .join(',');
 
     final forecastUri = Uri.parse(
       'https://api.open-meteo.com/v1/forecast'
@@ -642,7 +639,8 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         final curr = forecastList[i]['current'] as Map<String, dynamic>?;
         final daily = forecastList[i]['daily'] as Map<String, dynamic>?;
         if (curr != null) {
-          currentPrecip = (curr['precipitation'] as num?)?.toDouble() ??
+          currentPrecip =
+              (curr['precipitation'] as num?)?.toDouble() ??
               (curr['rain'] as num?)?.toDouble() ??
               0.0;
           windKmh = (curr['wind_speed_10m'] as num?)?.toDouble() ?? 0.0;
@@ -651,7 +649,10 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         }
         final precipSums = daily?['precipitation_sum'] as List<dynamic>?;
         if (precipSums != null && precipSums.isNotEmpty) {
-          final values = precipSums.whereType<num>().map((e) => e.toDouble()).toList();
+          final values = precipSums
+              .whereType<num>()
+              .map((e) => e.toDouble())
+              .toList();
           if (values.isNotEmpty) {
             dailyPrecip = values.reduce((a, b) => a > b ? a : b);
             live = true;
@@ -663,11 +664,15 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         final daily = floodList[i]['daily'] as Map<String, dynamic>?;
         final discharges = daily?['river_discharge'] as List<dynamic>?;
         if (discharges != null) {
-          final valid = discharges.whereType<num>().map((e) => e.toDouble()).toList();
+          final valid = discharges
+              .whereType<num>()
+              .map((e) => e.toDouble())
+              .toList();
           if (valid.isNotEmpty) {
             latestDischarge = valid.last;
-            final baselineSlice =
-                valid.length > 2 ? valid.sublist(0, valid.length - 2) : valid;
+            final baselineSlice = valid.length > 2
+                ? valid.sublist(0, valid.length - 2)
+                : valid;
             final sum = baselineSlice.fold<double>(0.0, (a, b) => a + b);
             baselineDischarge = sum / baselineSlice.length;
             live = true;
@@ -732,19 +737,23 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     try {
       final results = await Future.wait([
         http
-            .get(Uri.parse(
-              'https://api.open-meteo.com/v1/forecast'
-              '?latitude=$latStr&longitude=$lonStr'
-              '&current=precipitation,rain,wind_speed_10m,temperature_2m'
-              '&daily=precipitation_sum&forecast_days=2&timezone=GMT',
-            ))
+            .get(
+              Uri.parse(
+                'https://api.open-meteo.com/v1/forecast'
+                '?latitude=$latStr&longitude=$lonStr'
+                '&current=precipitation,rain,wind_speed_10m,temperature_2m'
+                '&daily=precipitation_sum&forecast_days=2&timezone=GMT',
+              ),
+            )
             .timeout(const Duration(seconds: 8)),
         http
-            .get(Uri.parse(
-              'https://flood-api.open-meteo.com/v1/flood'
-              '?latitude=$latStr&longitude=$lonStr'
-              '&daily=river_discharge&past_days=14&forecast_days=2',
-            ))
+            .get(
+              Uri.parse(
+                'https://flood-api.open-meteo.com/v1/flood'
+                '?latitude=$latStr&longitude=$lonStr'
+                '&daily=river_discharge&past_days=14&forecast_days=2',
+              ),
+            )
             .timeout(const Duration(seconds: 8)),
       ]);
 
@@ -753,7 +762,8 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         final curr = data['current'] as Map<String, dynamic>?;
         final daily = data['daily'] as Map<String, dynamic>?;
         if (curr != null) {
-          currentPrecip = (curr['precipitation'] as num?)?.toDouble() ??
+          currentPrecip =
+              (curr['precipitation'] as num?)?.toDouble() ??
               (curr['rain'] as num?)?.toDouble() ??
               0.0;
           windKmh = (curr['wind_speed_10m'] as num?)?.toDouble() ?? 0.0;
@@ -762,7 +772,10 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         }
         final sums = daily?['precipitation_sum'] as List<dynamic>?;
         if (sums != null && sums.isNotEmpty) {
-          final values = sums.whereType<num>().map((e) => e.toDouble()).toList();
+          final values = sums
+              .whereType<num>()
+              .map((e) => e.toDouble())
+              .toList();
           if (values.isNotEmpty) {
             dailyPrecip = values.reduce((a, b) => a > b ? a : b);
             live = true;
@@ -775,14 +788,18 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         final daily = data['daily'] as Map<String, dynamic>?;
         final discharges = daily?['river_discharge'] as List<dynamic>?;
         if (discharges != null) {
-          final valid = discharges.whereType<num>().map((e) => e.toDouble()).toList();
+          final valid = discharges
+              .whereType<num>()
+              .map((e) => e.toDouble())
+              .toList();
           if (valid.isNotEmpty) {
             latestDischarge = valid.last;
-            final baselineSlice =
-                valid.length > 2 ? valid.sublist(0, valid.length - 2) : valid;
+            final baselineSlice = valid.length > 2
+                ? valid.sublist(0, valid.length - 2)
+                : valid;
             baselineDischarge =
                 baselineSlice.fold<double>(0.0, (a, b) => a + b) /
-                    baselineSlice.length;
+                baselineSlice.length;
             live = true;
           }
         }
@@ -842,7 +859,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     );
     if (localMatches.isNotEmpty) {
       final zone = localMatches.first;
-      await _moveCamera(CameraPosition(target: zone.center, zoom: 5.5));
+      await _moveCamera(_MapCamera(target: zone.center, zoom: 5.5));
       if (mounted) _showZoneDetailsSheet(context, zone);
       return;
     }
@@ -850,10 +867,12 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     setState(() => _isSearching = true);
     try {
       final res = await http
-          .get(Uri.parse(
-            'https://geocoding-api.open-meteo.com/v1/search'
-            '?name=${Uri.encodeQueryComponent(query)}&count=1&language=en&format=json',
-          ))
+          .get(
+            Uri.parse(
+              'https://geocoding-api.open-meteo.com/v1/search'
+              '?name=${Uri.encodeQueryComponent(query)}&count=1&language=en&format=json',
+            ),
+          )
           .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -867,7 +886,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
           final admin1 = (first['admin1'] ?? '').toString();
           final target = LatLng(lat, lon);
 
-          await _moveCamera(CameraPosition(target: target, zoom: 6.0));
+          await _moveCamera(_MapCamera(target: target, zoom: 6.0));
           final zone = await _fetchSingleZone(
             point: target,
             name: name,
@@ -901,22 +920,25 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     }
   }
 
-  Future<void> _moveCamera(CameraPosition position) async {
-    if (!_mapControllerCompleter.isCompleted) return;
-    final controller = await _mapControllerCompleter.future;
-    await controller.animateCamera(CameraUpdate.newCameraPosition(position));
+  Future<void> _moveCamera(_MapCamera position) async {
+    try {
+      _openStreetMapController.move(position.target, position.zoom);
+    } catch (_) {
+      // Ignore camera commands issued before the map has attached.
+    }
   }
 
   Future<void> _zoomBy(double delta) async {
-    if (!_mapControllerCompleter.isCompleted) return;
-    final controller = await _mapControllerCompleter.future;
-    await controller.animateCamera(
-      delta > 0 ? CameraUpdate.zoomIn() : CameraUpdate.zoomOut(),
-    );
+    try {
+      final camera = _openStreetMapController.camera;
+      _openStreetMapController.move(camera.center, camera.zoom + delta);
+    } catch (_) {
+      // The controller becomes available after the map's first frame.
+    }
   }
 
   // ---------------------------------------------------------------------------
-  // Google Maps Circles & Markers Builders (Red / Yellow / Green Zones)
+  // OpenStreetMap risk circles and marker layers.
   // ---------------------------------------------------------------------------
   List<WorldFloodZone> get _visibleZones {
     if (_activeFilter == null) return _zones;
@@ -926,188 +948,141 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   int _countByRisk(FloodZoneRisk risk) =>
       _zones.where((z) => z.risk == risk).length;
 
-  Set<Circle> _buildCircles(List<MlFloodPredictionModel> mlPreds) {
-    final circles = <Circle>{};
-
+  Widget _buildOpenStreetMap({
+    required LatLng currentLocation,
+    required String currentLocationName,
+    required List<ShelterModel> shelters,
+    required List<MlFloodPredictionModel> predictions,
+  }) {
+    final circles = <fm.CircleMarker>[];
     if (_showZones) {
       for (final zone in _visibleZones) {
-        final fillAlpha = zone.risk == FloodZoneRisk.high
-            ? 82
-            : zone.risk == FloodZoneRisk.medium
-                ? 76
-                : 62;
         circles.add(
-          Circle(
-            circleId: CircleId('outer_${zone.id}'),
-            center: zone.center,
+          fm.CircleMarker(
+            point: zone.center,
             radius: zone.outerRadiusMeters,
-            fillColor: zone.risk.color.withAlpha(fillAlpha),
-            strokeColor: zone.risk.borderColor.withAlpha(190),
-            strokeWidth: 2,
-            consumeTapEvents: true,
-            onTap: () => _showZoneDetailsSheet(context, zone),
+            useRadiusInMeter: true,
+            color: zone.risk.color.withAlpha(65),
+            borderColor: zone.risk.borderColor.withAlpha(190),
+            borderStrokeWidth: 1.5,
           ),
         );
         circles.add(
-          Circle(
-            circleId: CircleId('core_${zone.id}'),
-            center: zone.center,
+          fm.CircleMarker(
+            point: zone.center,
             radius: zone.coreRadiusMeters,
-            fillColor: zone.risk.color.withAlpha(140),
-            strokeColor: zone.risk.borderColor,
-            strokeWidth: 2,
-            consumeTapEvents: true,
-            onTap: () => _showZoneDetailsSheet(context, zone),
-          ),
-        );
-      }
-
-      // Overlay any backend ML prediction locations as Red / Yellow / Green zones too.
-      for (final pred in mlPreds) {
-        if (!pred.dataAvailable) continue;
-        final risk = _classifyFromMlPrediction(pred);
-        if (_activeFilter != null && _activeFilter != risk) continue;
-        circles.add(
-          Circle(
-            circleId: CircleId('ml_${pred.locationName}_${pred.latitude}'),
-            center: LatLng(pred.latitude, pred.longitude),
-            radius: 120000,
-            fillColor: risk.color.withAlpha(90),
-            strokeColor: risk.borderColor,
-            strokeWidth: 2,
-            consumeTapEvents: true,
-            onTap: () => _showMlPredictionSheet(context, pred),
-          ),
-        );
-      }
-
-      if (_tappedZone != null) {
-        final t = _tappedZone!;
-        circles.add(
-          Circle(
-            circleId: const CircleId('tapped_zone_outer'),
-            center: t.center,
-            radius: t.outerRadiusMeters,
-            fillColor: t.risk.color.withAlpha(88),
-            strokeColor: t.risk.borderColor,
-            strokeWidth: 2,
-            consumeTapEvents: true,
-            onTap: () => _showZoneDetailsSheet(context, t),
+            useRadiusInMeter: true,
+            color: zone.risk.color.withAlpha(100),
+            borderColor: zone.risk.borderColor,
+            borderStrokeWidth: 1.5,
           ),
         );
       }
     }
 
-    return circles;
-  }
-
-  Set<Marker> _buildMarkers({
-    required LatLng currentLocPoint,
-    required String currentLocName,
-    required String currentLocBasin,
-    required List<ShelterModel> shelters,
-    required List<MlFloodPredictionModel> mlPreds,
-  }) {
-    final markers = <Marker>{};
-
-    // User's selected / GPS location marker
-    markers.add(
-      Marker(
-        markerId: const MarkerId('user_selected_location'),
-        position: currentLocPoint,
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-        infoWindow: InfoWindow(
-          title: currentLocName,
-          snippet: 'Monitored Location • $currentLocBasin',
-        ),
-        onTap: () => _showLocationDetailsSheet(
-          context,
-          currentLocName,
-          'Current Monitored Location',
-          currentLocBasin,
-        ),
-      ),
-    );
-
+    final markers = <fm.Marker>[];
     if (_showMarkers) {
       for (final zone in _visibleZones) {
         markers.add(
-          Marker(
-            markerId: MarkerId('zone_${zone.id}'),
-            position: zone.center,
-            icon: BitmapDescriptor.defaultMarkerWithHue(zone.risk.markerHue),
-            infoWindow: InfoWindow(
-              title: '${zone.name}, ${zone.country}',
-              snippet:
-                  '${zone.risk.label} • 24h Rain: ${zone.dailyPrecipMm.toStringAsFixed(1)} mm',
-              onTap: () => _showZoneDetailsSheet(context, zone),
+          fm.Marker(
+            point: zone.center,
+            width: 42,
+            height: 42,
+            child: IconButton(
+              tooltip: '${zone.name}: ${zone.risk.label}',
+              padding: EdgeInsets.zero,
+              onPressed: () => _showZoneDetailsSheet(context, zone),
+              icon: Icon(
+                Icons.location_on_rounded,
+                size: 36,
+                color: zone.risk.color,
+              ),
             ),
-            onTap: () => _showZoneDetailsSheet(context, zone),
           ),
         );
       }
-
-      for (final pred in mlPreds) {
-        if (!pred.dataAvailable) continue;
-        final risk = _classifyFromMlPrediction(pred);
-        if (_activeFilter != null && _activeFilter != risk) continue;
-        markers.add(
-          Marker(
-            markerId: MarkerId('ml_${pred.locationName}_${pred.longitude}'),
-            position: LatLng(pred.latitude, pred.longitude),
-            icon: BitmapDescriptor.defaultMarkerWithHue(risk.markerHue),
-            infoWindow: InfoWindow(
-              title: pred.locationName,
-              snippet:
-                  'ML ${risk.label} (${pred.floodRiskScore.toStringAsFixed(0)}/100)',
-              onTap: () => _showMlPredictionSheet(context, pred),
-            ),
-            onTap: () => _showMlPredictionSheet(context, pred),
-          ),
-        );
-      }
-    }
-
-    if (_tappedZone != null) {
-      final t = _tappedZone!;
       markers.add(
-        Marker(
-          markerId: const MarkerId('tapped_pin'),
-          position: t.center,
-          icon: BitmapDescriptor.defaultMarkerWithHue(t.risk.markerHue),
-          infoWindow: InfoWindow(
-            title: t.name,
-            snippet: '${t.risk.label} • Tap for details',
-            onTap: () => _showZoneDetailsSheet(context, t),
+        fm.Marker(
+          point: currentLocation,
+          width: 42,
+          height: 42,
+          child: Tooltip(
+            message: currentLocationName,
+            child: const Icon(
+              Icons.my_location_rounded,
+              size: 27,
+              color: Color(0xFF0284C7),
+            ),
           ),
-          onTap: () => _showZoneDetailsSheet(context, t),
         ),
       );
-    }
-
-    if (_showShelters) {
-      for (final shelter in shelters) {
+      for (final prediction in predictions.where((p) => p.dataAvailable)) {
+        final risk = _classifyFromMlPrediction(prediction);
+        if (_activeFilter != null && _activeFilter != risk) continue;
         markers.add(
-          Marker(
-            markerId: MarkerId('shelter_${shelter.id}'),
-            position: LatLng(shelter.latitude, shelter.longitude),
-            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueCyan),
-            infoWindow: InfoWindow(
-              title: shelter.name,
-              snippet:
-                  'Shelter • ${shelter.availableBeds}/${shelter.capacityPeople} beds free',
-              onTap: () => _showShelterDetailsSheet(context, shelter),
+          fm.Marker(
+            point: LatLng(prediction.latitude, prediction.longitude),
+            width: 38,
+            height: 38,
+            child: IconButton(
+              tooltip: '${prediction.locationName}: ${risk.label}',
+              padding: EdgeInsets.zero,
+              onPressed: () => _showMlPredictionSheet(context, prediction),
+              icon: Icon(Icons.water_drop_rounded, size: 28, color: risk.color),
             ),
-            onTap: () => _showShelterDetailsSheet(context, shelter),
           ),
         );
       }
+      if (_showShelters) {
+        for (final shelter in shelters) {
+          markers.add(
+            fm.Marker(
+              point: LatLng(shelter.latitude, shelter.longitude),
+              width: 34,
+              height: 34,
+              child: IconButton(
+                tooltip: shelter.name,
+                padding: EdgeInsets.zero,
+                onPressed: () => _showShelterDetailsSheet(context, shelter),
+                icon: const Icon(
+                  Icons.health_and_safety_rounded,
+                  color: Color(0xFF0891B2),
+                  size: 27,
+                ),
+              ),
+            ),
+          );
+        }
+      }
     }
 
-    return markers;
+    return fm.FlutterMap(
+      mapController: _openStreetMapController,
+      options: fm.MapOptions(
+        initialCenter: const LatLng(22.9734, 78.6569),
+        initialZoom: 4.5,
+        minZoom: 1,
+        maxZoom: 18,
+        onTap: (_, point) =>
+            _handleMapTap(LatLng(point.latitude, point.longitude)),
+      ),
+      children: [
+        fm.TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'com.jalkawach.app',
+          maxZoom: 19,
+        ),
+        if (circles.isNotEmpty) fm.CircleLayer(circles: circles),
+        if (markers.isNotEmpty) fm.MarkerLayer(markers: markers),
+        const fm.RichAttributionWidget(
+          attributions: [
+            fm.TextSourceAttribution('© OpenStreetMap contributors'),
+          ],
+        ),
+      ],
+    );
   }
 
-  // ---------------------------------------------------------------------------
   // UI Build
   // ---------------------------------------------------------------------------
   @override
@@ -1119,11 +1094,11 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
 
     final currentLocPoint =
         (mlProv.gpsLatitude != null && mlProv.gpsLongitude != null)
-            ? LatLng(mlProv.gpsLatitude!, mlProv.gpsLongitude!)
-            : LatLng(
-                (appState.selectedLocation['latitude'] as num).toDouble(),
-                (appState.selectedLocation['longitude'] as num).toDouble(),
-              );
+        ? LatLng(mlProv.gpsLatitude!, mlProv.gpsLongitude!)
+        : LatLng(
+            (appState.selectedLocation['latitude'] as num).toDouble(),
+            (appState.selectedLocation['longitude'] as num).toDouble(),
+          );
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A),
@@ -1137,8 +1112,10 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
             Row(
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF0284C7),
                     borderRadius: BorderRadius.circular(4),
@@ -1207,36 +1184,14 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
       ),
       body: Stack(
         children: [
-          // 1. Full-bleed Google Map (explicitly sized via Positioned.fill)
+          // OpenStreetMap works across web and mobile without a Google key.
           Positioned.fill(
-            child: _isGoogleMapsSupported
-                ? GoogleMap(
-                    initialCameraPosition: _worldCamera,
-                    mapType: _mapType,
-                    myLocationEnabled: false,
-                    myLocationButtonEnabled: false,
-                    zoomControlsEnabled: false,
-                    compassEnabled: true,
-                    mapToolbarEnabled: true,
-                    minMaxZoomPreference: const MinMaxZoomPreference(1.5, 18.0),
-                    circles: _buildCircles(mlProv.regionalPredictions),
-                    markers: _buildMarkers(
-                      currentLocPoint: currentLocPoint,
-                      currentLocName:
-                          appState.selectedLocation['name'].toString(),
-                      currentLocBasin:
-                          appState.selectedLocation['basin'].toString(),
-                      shelters: shelters,
-                      mlPreds: mlProv.regionalPredictions,
-                    ),
-                    onMapCreated: (controller) {
-                      if (!_mapControllerCompleter.isCompleted) {
-                        _mapControllerCompleter.complete(controller);
-                      }
-                    },
-                    onTap: _handleMapTap,
-                  )
-                : _buildUnsupportedDesktopFallback(),
+            child: _buildOpenStreetMap(
+              currentLocation: currentLocPoint,
+              currentLocationName: appState.selectedLocation['name'].toString(),
+              shelters: shelters,
+              predictions: mlProv.regionalPredictions,
+            ),
           ),
 
           // 2. Top Search Bar + Risk Zone Filter Chips
@@ -1304,11 +1259,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
 
           // 3. Floating Legend
           if (_showLegend)
-            Positioned(
-              bottom: 24,
-              left: 12,
-              child: _buildLegend(),
-            ),
+            Positioned(bottom: 24, left: 12, child: _buildLegend()),
 
           // 4. Floating Map Navigation Controls
           Positioned(
@@ -1326,7 +1277,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                   icon: Icons.my_location_rounded,
                   tooltip: 'Center on My Basin',
                   onTap: () => _moveCamera(
-                    CameraPosition(target: currentLocPoint, zoom: 7.5),
+                    _MapCamera(target: currentLocPoint, zoom: 7.5),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1355,48 +1306,6 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     );
   }
 
-  Widget _buildUnsupportedDesktopFallback() {
-    return Container(
-      color: const Color(0xFF0F172A),
-      padding: const EdgeInsets.all(24),
-      alignment: Alignment.center,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Card(
-          color: const Color(0xFF1E293B),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Padding(
-            padding: EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.public_rounded, size: 48, color: Color(0xFF38BDF8)),
-                SizedBox(height: 12),
-                Text(
-                  'Google Maps Available on Web, Android & iOS',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Run this app in a browser (Chrome / Vercel Web) or on Android/iOS to view the interactive Google Map with live Red, Yellow, and Green flood risk zones.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildSearchBar(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
@@ -1404,7 +1313,11 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF334155)),
         boxShadow: const [
-          BoxShadow(color: Colors.black38, blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Colors.black38,
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: TextField(
@@ -1414,7 +1327,10 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         decoration: InputDecoration(
           hintText: 'Search any city or river basin in the world...',
           hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-          prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF38BDF8)),
+          prefixIcon: const Icon(
+            Icons.search_rounded,
+            color: Color(0xFF38BDF8),
+          ),
           suffixIcon: _isSearching
               ? const Padding(
                   padding: EdgeInsets.all(12),
@@ -1433,12 +1349,13 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                     Icons.arrow_forward_rounded,
                     color: Color(0xFF38BDF8),
                   ),
-                  onPressed: () =>
-                      _searchWorldLocation(_searchController.text),
+                  onPressed: () => _searchWorldLocation(_searchController.text),
                 ),
           border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
         ),
         onSubmitted: _searchWorldLocation,
       ),
@@ -1466,8 +1383,9 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
             color: FloodZoneRisk.high.color,
             selected: _activeFilter == FloodZoneRisk.high,
             onTap: () => setState(
-              () => _activeFilter =
-                  _activeFilter == FloodZoneRisk.high ? null : FloodZoneRisk.high,
+              () => _activeFilter = _activeFilter == FloodZoneRisk.high
+                  ? null
+                  : FloodZoneRisk.high,
             ),
           ),
           const SizedBox(width: 6),
@@ -1487,8 +1405,9 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
             color: FloodZoneRisk.low.color,
             selected: _activeFilter == FloodZoneRisk.low,
             onTap: () => setState(
-              () => _activeFilter =
-                  _activeFilter == FloodZoneRisk.low ? null : FloodZoneRisk.low,
+              () => _activeFilter = _activeFilter == FloodZoneRisk.low
+                  ? null
+                  : FloodZoneRisk.low,
             ),
           ),
         ],
@@ -1511,7 +1430,11 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: color, width: 1.2),
           boxShadow: const [
-            BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+            BoxShadow(
+              color: Colors.black26,
+              blurRadius: 4,
+              offset: Offset(0, 2),
+            ),
           ],
         ),
         child: Row(
@@ -1551,7 +1474,11 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF334155)),
         boxShadow: const [
-          BoxShadow(color: Colors.black45, blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Colors.black45,
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -1560,7 +1487,11 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.layers_rounded, size: 14, color: Color(0xFF38BDF8)),
+              const Icon(
+                Icons.layers_rounded,
+                size: 14,
+                color: Color(0xFF38BDF8),
+              ),
               const SizedBox(width: 6),
               const Text(
                 'FLOOD RISK ZONES',
@@ -1850,9 +1781,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                       ),
                       onPressed: () {
                         Navigator.pop(ctx);
-                        _moveCamera(
-                          CameraPosition(target: zone.center, zoom: 7.5),
-                        );
+                        _moveCamera(_MapCamera(target: zone.center, zoom: 7.5));
                       },
                       icon: const Icon(Icons.zoom_in_rounded, size: 18),
                       label: const Text('Zoom to Zone'),
@@ -1907,7 +1836,10 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                 child: Text(
                   label,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: Color(0xFF94A3B8),
+                  ),
                 ),
               ),
             ],
@@ -1948,7 +1880,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Google Map Type & Layers',
+                    'OpenStreetMap Layers',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -1956,24 +1888,9 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      _mapTypeChip(ctx, setSheetState, 'Normal', MapType.normal),
-                      _mapTypeChip(
-                        ctx,
-                        setSheetState,
-                        'Satellite',
-                        MapType.satellite,
-                      ),
-                      _mapTypeChip(
-                        ctx,
-                        setSheetState,
-                        'Terrain',
-                        MapType.terrain,
-                      ),
-                      _mapTypeChip(ctx, setSheetState, 'Hybrid', MapType.hybrid),
-                    ],
+                  const Text(
+                    'Base map © OpenStreetMap contributors',
+                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
                   ),
                   const Divider(height: 22, color: Color(0xFF334155)),
                   SwitchListTile(
@@ -2050,30 +1967,6 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
             );
           },
         );
-      },
-    );
-  }
-
-  Widget _mapTypeChip(
-    BuildContext ctx,
-    StateSetter setSheetState,
-    String label,
-    MapType type,
-  ) {
-    final selected = _mapType == type;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      selectedColor: const Color(0xFF0284C7),
-      backgroundColor: const Color(0xFF0F172A),
-      labelStyle: TextStyle(
-        color: selected ? Colors.white : const Color(0xFFCBD5E1),
-        fontWeight: FontWeight.w700,
-        fontSize: 12,
-      ),
-      onSelected: (_) {
-        setSheetState(() => _mapType = type);
-        setState(() => _mapType = type);
       },
     );
   }
@@ -2286,12 +2179,18 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
                 'Rain Today: ${(f['precipitation_sum'] ?? 0).toStringAsFixed(1)} mm • '
                 '7-Day: ${(f['precip_7d_sum'] ?? 0).toStringAsFixed(1)} mm • '
                 'River: ${(f['river_discharge'] ?? 0).toStringAsFixed(2)} m³/s',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFF334155),
+                ),
               )
             else
               Text(
                 pred.error ?? 'Environmental data unavailable.',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626)),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFFDC2626),
+                ),
               ),
           ],
         ),

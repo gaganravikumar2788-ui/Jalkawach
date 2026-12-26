@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../core/constants/app_colors.dart';
 import '../providers/app_state_provider.dart';
 import 'home/home_dashboard_screen.dart';
@@ -21,6 +22,7 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   late final List<Widget> _screens;
+  final Set<int> _visitedScreens = {0};
 
   @override
   void initState() {
@@ -39,8 +41,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   }
 
   void _onTabSelected(int index) {
-    Provider.of<AppStateProvider>(context, listen: false)
-        .setNavigationIndex(index);
+    _visitedScreens.add(index);
+    Provider.of<AppStateProvider>(
+      context,
+      listen: false,
+    ).setNavigationIndex(index);
+    setState(() {});
   }
 
   @override
@@ -64,13 +70,22 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     } else if (currentIndex == 3) {
       navBarIndex = 3;
     } else {
-      navBarIndex = 4; // Other screens (Weather, Disasters, Safety, Contacts, Profile)
+      navBarIndex =
+          4; // Other screens (Weather, Disasters, Safety, Contacts, Profile)
     }
 
     return Scaffold(
       body: IndexedStack(
         index: currentIndex,
-        children: _screens,
+        // Build screens only when first opened. Several screens start network
+        // and location requests in initState; eagerly building hidden tabs
+        // raced browser GPS requests and initialized the map at launch.
+        children: List<Widget>.generate(
+          _screens.length,
+          (index) => _visitedScreens.contains(index)
+              ? _screens[index]
+              : const SizedBox.shrink(),
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: navBarIndex,
@@ -111,14 +126,18 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           ),
           NavigationDestination(
             icon: Icon(Icons.notifications_outlined),
-            selectedIcon:
-                Icon(Icons.notifications_rounded, color: AppColors.primary),
+            selectedIcon: Icon(
+              Icons.notifications_rounded,
+              color: AppColors.primary,
+            ),
             label: 'Alerts',
           ),
           NavigationDestination(
             icon: Icon(Icons.grid_view_rounded),
-            selectedIcon:
-                Icon(Icons.grid_view_rounded, color: AppColors.primary),
+            selectedIcon: Icon(
+              Icons.grid_view_rounded,
+              color: AppColors.primary,
+            ),
             label: 'More',
           ),
         ],
@@ -276,10 +295,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 9,
-                  color: AppColors.textMuted,
-                ),
+                style: TextStyle(fontSize: 9, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -288,4 +304,3 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 }
-

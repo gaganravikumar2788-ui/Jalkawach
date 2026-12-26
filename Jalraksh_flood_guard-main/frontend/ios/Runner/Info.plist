@@ -66,8 +66,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>GMSApiKey</key>
-	<string>$(MAPS_API_KEY)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Jalkawach uses your location to show flood risk estimates, rainfall, and nearby relief shelters for your area.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

@@ -35,10 +35,6 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Google Maps SDK for Android API key (injected from MAPS_API_KEY env var or android/local.properties) -->
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="${MAPS_API_KEY}" />
     </application>
     <!-- Required for url_launcher phone calls and web links -->
     <queries>
