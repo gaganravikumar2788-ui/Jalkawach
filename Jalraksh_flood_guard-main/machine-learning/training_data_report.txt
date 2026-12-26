@@ -1,0 +1,63 @@
+========================================================================
+FLOODGUARD AI - 24-HOUR FORECAST TRAINING DATASET REPORT (PROTOTYPE)
+========================================================================
+
+Output file: C:\Users\MANASI\OneDrive\Desktop\jalrak\machine-learning\data\training_dataset.csv
+Total samples: 53125
+Positive samples (verified_historical_flood, target=1): 24270 (45.68%)
+Proxy negative samples (proxy_non_flood, target=0):     28855 (54.32%)
+Class ratio (pos : proxy_neg): 1 : 1.19
+Districts covered: 44
+Prediction date range: 2015-01-01 to 2023-12-30
+
+Model Input Features (strictly available at prediction time t):
+  - latitude
+  - longitude
+  - precipitation_sum
+  - temperature_2m_mean
+  - relative_humidity_2m_mean
+  - soil_moisture_0_to_7cm_mean
+  - river_discharge
+  - precip_3d_sum
+  - precip_7d_sum
+  - river_discharge_3d_mean
+  - soil_moisture_3d_mean
+  - month
+
+Target & Provenance Columns (excluded from model input features):
+  - target_flood_next_24h (1 = flood on t+1, 0 = proxy non-flood on t+1)
+  - label_source ('verified_historical_flood' vs 'proxy_non_flood')
+
+Missing Values in training_dataset.csv:
+  - time: 0
+  - target_date: 0
+  - district: 0
+  - state: 0
+  - latitude: 0
+  - longitude: 0
+  - precipitation_sum: 0
+  - temperature_2m_mean: 0
+  - relative_humidity_2m_mean: 0
+  - soil_moisture_0_to_7cm_mean: 0
+  - river_discharge: 0
+  - precip_3d_sum: 0
+  - precip_7d_sum: 0
+  - river_discharge_3d_mean: 0
+  - soil_moisture_3d_mean: 0
+  - month: 0
+  - target_flood_next_24h: 0
+  - label_source: 0
+
+Labelling Assumptions & Limitations:
+  1. Academic Prototype Only: Not a certified operational flood warning system.
+  2. Proxy Negative Labels: True verified non-flood observations are unavailable;
+     negative examples (0) are proxy candidates selected only when:
+       - The district had active flood reporting in that year,
+       - Both t and t+1 are outside a +/-14-day buffer of any flood in the state,
+       - Prediction-time conditions are dry (precip <= 2mm, 7d_precip <= 15mm,
+         river_discharge <= district historical median).
+  3. Unknown records not meeting these criteria (e.g. monsoon/uncertain days)
+     were excluded rather than blindly converted to 0.
+  4. Leakage Prevention: Targets align with day t+1 while features use only
+     day t and past rolling windows. Event IDs (UEI), causes, and future
+     weather are excluded from input features.

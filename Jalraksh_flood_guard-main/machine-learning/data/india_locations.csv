@@ -1,0 +1,46 @@
+district,state,latitude,longitude,flood_events_2015_2023,geocode_source
+Baksa,Assam,26.6276,91.3389,116,nominatim
+Nagaon,Assam,26.35,92.6667,113,open-meteo-geocoding
+Lakhimpur,Assam,27.2352,94.1036,97,open-meteo-geocoding
+Kamrup,Assam,26.1469,91.2227,94,nominatim
+Cachar,Assam,24.7586,92.8817,94,nominatim
+Marigaon,Assam,26.2907,92.2922,93,nominatim
+Dhemaji,Assam,27.4833,94.5833,92,open-meteo-geocoding
+Barpeta,Assam,26.3229,91.0063,91,open-meteo-geocoding
+Thiruvananthapuram,Kerala,8.4855,76.9492,90,open-meteo-geocoding
+Golaghat,Assam,26.5117,93.9595,89,open-meteo-geocoding
+Darrang,Assam,26.6333,92.8,88,open-meteo-geocoding
+Dibrugarh,Assam,27.4799,94.9084,84,open-meteo-geocoding
+Goalpara,Assam,26.1767,90.6263,77,open-meteo-geocoding
+Chirang,Assam,26.6464,90.6242,74,nominatim
+Kamrup Metro,Assam,26.1162,91.7972,74,nominatim
+Sonitpur,Assam,26.7678,92.7014,73,nominatim
+Nalbari,Assam,26.4394,91.4404,72,open-meteo-geocoding
+Warangal,Telangana,18.0,79.5833,70,open-meteo-geocoding
+Biswanath,Assam,26.7939,93.3592,66,nominatim
+Dima Hasao,Assam,25.4004,93.0752,60,nominatim
+Sivasagar,Assam,26.9835,94.6394,60,nominatim
+Nagpur,Maharashtra,21.1463,79.0849,58,open-meteo-geocoding
+Hojai,Assam,26.0028,92.856,57,open-meteo-geocoding
+Dhubri,Assam,26.0186,89.9856,55,open-meteo-geocoding
+Karimganj,Assam,24.8692,92.3554,54,open-meteo-geocoding
+Majuli,Assam,26.95,94.1667,53,open-meteo-geocoding
+Wayanad,Kerala,11.7151,76.1271,53,nominatim
+Hailakandi,Assam,24.6839,92.561,52,open-meteo-geocoding
+Washim,Maharashtra,20.1113,77.133,50,open-meteo-geocoding
+Jorhat,Assam,26.7578,94.208,49,nominatim
+Udalguri,Assam,26.7537,92.1021,48,open-meteo-geocoding
+Bongaigaon,Assam,26.477,90.5581,44,open-meteo-geocoding
+Karbi Anglong,Assam,26.0713,93.4553,44,nominatim
+Pune,Maharashtra,18.5214,73.8545,43,nominatim
+Kokrajhar,Assam,26.4011,90.2729,41,open-meteo-geocoding
+Shimla,Himachal Pradesh,31.1044,77.1666,34,open-meteo-geocoding
+Sitapur,Uttar Pradesh,27.5619,80.6826,31,open-meteo-geocoding
+West Kameng,Arunachal Pradesh,27.2987,92.4741,24,nominatim
+Junagadh,Gujarat,21.5197,70.4598,17,open-meteo-geocoding
+Chennai,Tamil Nadu,13.0878,80.2785,16,open-meteo-geocoding
+Chamoli,Uttarakhand,30.4027,79.333,15,open-meteo-geocoding
+Patna,Bihar,25.5941,85.1356,14,open-meteo-geocoding
+South Goa,Goa,15.3376,73.9937,13,nominatim
+Poonch,Jammu & Kashmir,33.767,74.0957,13,nominatim
+Baran,Rajasthan,25.1,76.5167,12,open-meteo-geocoding

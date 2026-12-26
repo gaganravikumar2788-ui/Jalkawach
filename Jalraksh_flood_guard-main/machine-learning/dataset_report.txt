@@ -1,0 +1,90 @@
+============================================================
+FLOODGUARD AI - PROCESSED DATASET VALIDATION REPORT
+============================================================
+
+1. SCHEMA, DATE & VALUE VALIDATION
+Total records: 144628
+Total columns: 15
+Missing expected columns: None
+Extra columns: None
+Invalid dates: 0
+Date range: 2015-01-01 to 2023-12-31
+Duplicate (time, district, state) rows: 0
+Covered (district, state) pairs: 44 (min days=3287, max days=3287)
+Value range violations -> precip<0: 0, humidity out [0,100]: 0, soil<0: 0, river_discharge<0: 0, coords outside India bbox: lat=0, lon=0
+
+2. MISSING VALUES CHECK
+  - precipitation_sum: 0 missing
+  - temperature_2m_mean: 0 missing
+  - relative_humidity_2m_mean: 0 missing
+  - soil_moisture_0_to_7cm_mean: 0 missing
+  - river_discharge: 0 missing
+  - flood_occurred: 120358 missing
+  - flood_uei: 120358 missing
+  - main_cause: 120392 missing
+  - event_source: 120358 missing
+
+3. FLOOD EVENT MATCHING VERIFICATION
+Verified flood-day rows checked: 24270
+Date-interval mismatches against inventory: 0
+District/State mismatches against inventory: 0
+
+4. FLOOD RECORD DISTRIBUTION (VERIFIED FLOOD DAYS = 1)
+Verified flood records (1): 24270
+Verified non-flood records (0): 0
+Unknown / unrecorded status (<NA>): 120358
+
+Flood-days by Year:
+  - 2015: 1045
+  - 2016: 685
+  - 2017: 4729
+  - 2018: 3747
+  - 2019: 3902
+  - 2020: 7813
+  - 2021: 563
+  - 2022: 1511
+  - 2023: 275
+
+Flood-days by State:
+  - Assam: 19592
+  - Maharashtra: 1481
+  - Kerala: 1329
+  - Gujarat: 960
+  - Rajasthan: 397
+  - Himachal Pradesh: 159
+  - Uttarakhand: 108
+  - Telangana: 60
+  - Bihar: 58
+  - Goa: 54
+  - Uttar Pradesh: 38
+  - Arunachal Pradesh: 20
+  - Jammu & Kashmir: 14
+
+Top 15 Districts by Verified Flood-days:
+  - Dhemaji, Assam: 1275
+  - Lakhimpur, Assam: 1215
+  - Chirang, Assam: 1144
+  - Barpeta, Assam: 1111
+  - Biswanath, Assam: 1034
+  - Nagaon, Assam: 963
+  - Junagadh, Gujarat: 960
+  - Dibrugarh, Assam: 920
+  - Jorhat, Assam: 915
+  - Golaghat, Assam: 852
+  - Sivasagar, Assam: 823
+  - Darrang, Assam: 820
+  - Kamrup, Assam: 767
+  - Thiruvananthapuram, Kerala: 764
+  - Marigaon, Assam: 758
+
+5. BINARY LABEL READINESS & 24-HOUR TRAINING DATASET STATUS
+STATUS: NOT READY FOR BINARY TRAINING DATASET GENERATION.
+Reason: 0 verified non-flood (0) observations exist in processed_flood_data.csv.
+Unknown/unrecorded rows (120,358) were NOT converted to 0 to avoid label noise and fabrication.
+
+Reliable sources of verified non-flood observations / required data:
+  1. CWC (Central Water Commission) daily river gauge station logs showing water level < Warning Level.
+  2. IMD / District Disaster Management Authority (DDMA) daily 'nil report' / normal-status bulletins.
+  3. Satellite-derived flood extent products (e.g., NASA MODIS / Sentinel-1 / Global Flood Database)
+     confirming 0% inundated area on cloud-free / SAR-observed dates for the district.
+  4. Official NDMA / State SDMA situation reports confirming non-flood periods.

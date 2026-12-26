@@ -1,0 +1,883 @@
+Districts,count
+Thiruvananthapuram,231
+Lakhimpur,218
+Dhemaji,202
+Kamrup,181
+Nagaon,178
+Nagpur,177
+Mumbai,173
+Barpeta,165
+Warangal,164
+Sonitpur,161
+Darrang,157
+Dibrugarh,155
+Cachar,154
+Wayanad,149
+Goalpara,141
+Pune,139
+Baksa,139
+Jorhat,136
+Nalbari,136
+Marigaon,135
+Golaghat,132
+Sivasagar,129
+Dhubri,123
+Hamirpur,117
+Idukki,116
+Kozhikode,113
+Alappuzha,113
+Shimla,113
+Karimganj,107
+Kottayam,102
+Kangra,101
+Kamrup Metro,100
+Malappuram,97
+Thane,97
+Kullu,96
+Kollam,95
+Chirang,95
+Aurangabad,91
+Thrissur,91
+Kannur,91
+Mandi,89
+Bongaigaon,89
+Bengaluru Rural,87
+Biswanath,87
+Nashik,86
+Hailakandi,85
+Ernakulam,84
+West Kameng,83
+Amravati,80
+Dima Hasao,80
+Washim,78
+Tinsukia,78
+Hojai,77
+Pathanamthitta,75
+Dakshina Kannada,75
+Majuli,75
+Chamba,74
+Kokrajhar,74
+Karbi Anglong,74
+Yavatmal,73
+Kolkata,73
+Bahraich,72
+Udalguri,72
+Patna,71
+Gonda,71
+Bara Banki,71
+Darjeeling,71
+Uttar Kashia Kannada,71
+Palakkad,70
+Wardha,70
+Sitapur,69
+Purbi Champaran,68
+Akola,68
+Darbhanga,67
+Madhubani,67
+Kasaragod,67
+Solan,66
+Nanded,66
+Katihar,65
+Ballia,65
+Belagavi,65
+Ratnagiri,65
+Pashchim Champaran,64
+Gorakhpur,64
+Chandrapur,64
+Muzaffarpur,63
+Sirmaur,63
+Bilaspur,62
+Pratapgarh,61
+Kodagu,61
+Buldhana,61
+Sitamarhi,60
+Beed,60
+Kinnaur,59
+Cuttack,58
+Kheri,58
+Raichur,58
+Ballari,58
+Bhandara,58
+Gadchiroli,58
+Chennai,58
+Samastipur,57
+Ayodhya,57
+Basti,56
+Deoria,56
+Prayagraj,56
+Dharwad,56
+Saharsa,55
+Varanasi,55
+Jalpaiguri,55
+Bhagalpur,54
+Kolhapur,54
+Sindhudurg,54
+Baleshwar,53
+Khagaria,53
+Kalaburagi,53
+Bengaluru Urban,53
+Patiala,53
+Raigarh,53
+Ahmedabad,53
+Saran,52
+Lucknow,52
+Azamgarh,52
+Una,52
+Parbhani,52
+Junagadh,52
+Munger,51
+Purnia,51
+Kanpur nagar Dehat,51
+Kota,51
+Mysuru,51
+Satara,51
+South Salmara Mancachar,51
+Bhojpur,50
+Begusarai,50
+Bharuch,50
+Amritsar,49
+Gopalganj,48
+Fatehpur,48
+North 24 Parganas,48
+Supaul,47
+Etawah,47
+Jaunpur,47
+Mirzapur,47
+Jaipur,47
+Surat,47
+Jammu,47
+Jalgaon,47
+Hardoi,46
+Sultanpur,46
+Jalandhar,46
+Koraput,45
+Vaishali,45
+Siwan,45
+Madhepura,45
+Unnao,45
+Gurdaspur,45
+Jalna,45
+Murshidabad,45
+Nalanda,44
+Kishanganj,44
+Bhopal,44
+Shivamogga,44
+Latur,44
+Dharashiv,44
+Araria,43
+Bareilly,43
+Jodhpur,43
+Hassan,43
+Ahmednagar,43
+Puri,42
+Sheohar,42
+Gaya,42
+Muzaffarnagar,42
+Bathinda,42
+Khammam,42
+Ajmer,41
+Poonch,41
+Hoshiarpur,41
+Rupnagar,41
+Ferozepur,41
+Rajkot,41
+Kanpur nagar Nagar,40
+Ghazipurr,40
+Gadag,40
+Lahul And Spiti,40
+Kapurthala,40
+Gondia,40
+West Godavari,40
+Farrukhabad,39
+Agra,39
+Udupi,39
+Hyderabad,39
+East Godavari,39
+Malda,39
+Dakshin Dinajpur,39
+Amreli,39
+Bhavnagar,39
+Nawada,38
+Shahjahanpur,38
+Meerut,38
+Alwar,38
+Ludhiana,38
+Krishna,38
+Charaideo,38
+South 24 Parganas,38
+Valsad,38
+Lohit,38
+Kendujhar,37
+Buxar,37
+Moradabad,37
+Balrampur,37
+Udaipur,37
+Solapur,37
+Nadia,37
+Vadodara,37
+Chamoli,37
+Purba Medinipur,37
+Ganjam,36
+Sambalpur,36
+Lakhisarai,36
+Mathura,36
+Saharanpur,36
+Bikaner,36
+Gangtok,36
+Beedar,36
+Chikkaballapura,36
+Tumakuru,36
+Anantnag,36
+Bijapur,36
+Thanjavur,36
+Kalahandi,35
+Banka,35
+Pilibhit,35
+Budaun,35
+Rae Bareli,35
+Indore,35
+Palghar,35
+Surendranagar,35
+Purba Purba Medinipur,35
+West Tripura,35
+Kaimur (Bhabua),34
+Etah,34
+Mainpuri,34
+Banda,34
+Chitradurga,34
+Guntur,34
+Kurnool,34
+Rohtas,33
+Arwal,33
+Jehanabad,33
+Bulandshahr,33
+Firozabad,33
+Kannauj,33
+Jalaun,33
+Amethi,33
+Ambala,33
+Cooch Behar,33
+Rajouri,33
+Doda,33
+Prakasam,33
+Gir Somnath,33
+Coimbatore,33
+Bhadrak,32
+Kandhamal,32
+Bargarh,32
+Sheikhpura,32
+Siddharthnagar,32
+Ambedkar Nagar,32
+Kaushambi,32
+Ghaziabad,32
+Rampur,32
+Pulwama,32
+Sangrur,32
+Hingoli,32
+Sangli,32
+Jamnagar,32
+Tawang,32
+Kendrapara,31
+Mayurbhanj,31
+Jamui,31
+Sant Kabir Nagar,31
+Bijnor,31
+Jabalpur,31
+Chhindwara,31
+Pali,31
+Davangere,31
+Baramulla,31
+Faridkot,31
+Sri Potti Sriramulu Nellore,31
+Kachchh,31
+Hooghly,31
+Dehradun,31
+Aligarh,30
+SShrawasti,30
+Sambhal,30
+Bharatpur,30
+Bundi,30
+Jhalawar,30
+Mandya,30
+Navsari,30
+Cuddalore,30
+Khordha,29
+Amroha,29
+Gautam Buddha Nagar,29
+Auraiya,29
+Mau,29
+Chitrakoot,29
+Sonbhadra,29
+Sonipat,29
+Kathua,29
+Udhampur,29
+Mansa,29
+Karimnagar,29
+Papum Pare,29
+North Tripura,29
+Tiruchirappalli,29
+Dhenkanal,28
+Kushinagar,28
+Baghpat,28
+Khargone (Khargone (West Nimar)),28
+Banswara,28
+Kolar,28
+Moga,28
+Fatehgarh Sahib,28
+Nizamabad,28
+Birbhum,28
+Porbandar,28
+Sabar Kantha,28
+Devbhumi Dwarka Dwarka,28
+Kasganj,27
+Lalitpur,27
+Shamli,27
+Narmadapuram,27
+Baran,27
+Haveri,27
+Mumbai Suburban,27
+Dangs,27
+The Nilgiris,27
+Pithoragarh,27
+Nagapattinam,27
+Nayagarh,26
+Hapur,26
+Hathras,26
+Mahrajganj,26
+Mahoba,26
+Srinagar,26
+Ramban,26
+New New Delhi,26
+Visakhapatnam,26
+Tapi,26
+Botad,26
+Kheda,26
+Raipur,26
+Tehri Garhwal,26
+Howrah,26
+Jajapur,25
+Anugul,25
+Jhansi,25
+Chandauli,25
+Sagar,25
+Vidisha,25
+Ujjain,25
+Balaghat,25
+Sawai Madhopur,25
+Tonk,25
+Bhilwara,25
+Yamunanagar,25
+Jind,25
+Panchkula,25
+Koppal,25
+Dhule,25
+Adilabad,25
+Panch Mahals,25
+Narmada,25
+Morbi,25
+Kurung Kumey,25
+Dibang Valley,25
+Paschim Purba Medinipur,25
+Uttar Kashi Kashi,25
+Viluppuram,25
+South Tripura,25
+Tiruvannamalai,25
+Dholpur,24
+Barmer,24
+Ganganagar,24
+Karnal,24
+Kishtwar,24
+Reasi,24
+Tarn Taran,24
+Fazilka,24
+Sri Sri Muktsar Sahib Sahib,24
+Pathankot,24
+West Karbi Anglong,24
+Upper Lower Subansiri,24
+West Siang,24
+Garhwal,24
+Malkangiri,23
+Gajapati,23
+Sundargarh,23
+Bhadohi,23
+Sehore,23
+Betul,23
+Sirohi,23
+Yadgir,23
+Kupwara,23
+Ganderbal,23
+Budgam,23
+Barnala,23
+S.A.S Nagar*,23
+Banas Kantha,23
+Changlang,23
+East Siang,23
+East Kameng,23
+Upper Siang,23
+Lower Dibang Valley,23
+Dhalai,23
+Kanniyakumariumari,23
+Boudh,22
+Jagatsinghapur,22
+Dhar,22
+Seoni,22
+Sirsa,22
+Chikkamagaluru,22
+Shahid Bhagat Singh Nagar,22
+Nandurbar,22
+Mahabubnagar,22
+Srikakulam,22
+Y.S.R.,22
+Kra Daadi,22
+Thiruvarur,22
+Rayagada,21
+Jharsuguda,21
+Gwalior,21
+Rewa,21
+Sikar,21
+Kurukshetra,21
+Hisar,21
+Rohtak,21
+Bankura,21
+Mahesana,21
+Anjaw,21
+Lower Lower Subansiri,21
+Madurai,21
+Unakoti,21
+Subarnapur,20
+Balangir,20
+Deogarh,20
+Rajgarh,20
+Churu,20
+Nagaur,20
+Jalore,20
+Panipat,20
+Bhiwani,20
+Bagalkotee,20
+Purba Purba Bardhaman,20
+Purulia,20
+Patan,20
+Gandhinagar,20
+Longding,20
+Siang,20
+Almora,20
+Tirunelveli,20
+Khowai,20
+Ranchi,20
+Thiruvallur,20
+Thoothukkudi,20
+Itanagar,20
+Nuapada,19
+Burhanpur,19
+Guna,19
+Mandsaur,19
+Damoh,19
+Jaisalmer,19
+Faridabad,19
+North,19
+East,19
+Medak,19
+Nalgonda,19
+Chittoor,19
+Tirap,19
+Chandigarh,19
+Mangan,19
+Gyalshing,19
+Sepahijala,19
+Gomati,19
+Dindigul,19
+Mancachar,19
+Aizawl,19
+Rudra Prayag,19
+Morena,18
+Raisen,18
+Bandipora,18
+Namsai,18
+Kamle,18
+Pudukkottai,18
+North Goa,18
+South Goa,18
+Namchi,18
+Nainital,18
+Vellore,18
+West Garo Hills,18
+Krishnagiri,18
+Chhatarpur,17
+Shopian,17
+Kulgam,17
+Samba,17
+Vizianagaram,17
+Maldah,17
+Lower Siang,17
+Shi Yomi,17
+Erode,17
+Bhind,16
+Dewas,16
+Barwani,16
+Gurugram,16
+North East,16
+West,16
+South West,16
+Central,16
+Ananthapuramuamu,16
+Anand,16
+Salem,16
+East Khasi Hills,16
+Ratlam,15
+Jhabua,15
+Mandla,15
+Harda,15
+Dausa,15
+Dungarpur,15
+Fatehabad,15
+South,15
+Shahdara,15
+South East,15
+North West,15
+Arvalli,15
+Pakke Kessang,15
+Leparada,15
+Ramanathapuram,15
+Dharmapuri,15
+Perambalur,15
+Kancheepuram,15
+Hazaribagh,15
+Shivpuri,14
+Satna,14
+Alirajpur,14
+Rajsamand,14
+Chittorgarh,14
+Rewari,14
+Kaithal,14
+Ramanagara,14
+Vijayapura,14
+Dahod,14
+Chota Udaipur,14
+Mahisagar,14
+Ariyalur,14
+Theni,14
+Virudhunagar,14
+Tikamgarh,13
+Ashoknagar,13
+Shajapur,13
+Shahdol,13
+Umaria,13
+Dindori,13
+Narsimhapur,13
+Karauli,13
+Muzaffarabad,13
+Mirpur,13
+Ranga Reddy,13
+Chengalpattu,13
+Durg,13
+Namakkal,13
+Tiruppur,13
+Karur,13
+Rajnandgaon,13
+Neemuch,12
+Katni,12
+Datia,12
+Jhunjhunu,12
+Hanumangarh,12
+Jhajjar,12
+Imphal West,12
+Imphal East,12
+New Delhi,12
+Bageshwar,12
+Sheopur,11
+East Nimar,11
+Agar-Malwa,11
+Panna,11
+Mahendragarh,11
+Nuh,11
+Palwal,11
+Charki Dadri,11
+Ri Bhoi,11
+West Khasi Hills,11
+Singrauli,10
+Anuppur,10
+Sangareddy,10
+Uttar Kashi Dinajpur,10
+Kohima,10
+Bastar,10
+Kallakurichi,10
+Champhai,10
+Chamarajanagaraa,9
+Palamu,9
+Thoubal,9
+East Garo Hills,9
+Haridwar,9
+Udam Singh Nagar,9
+Many parts,9
+Sidhi,8
+Niwari,8
+Vikarabad,8
+South 24 Parganas*,8
+Kargil,8
+Sivaganga,8
+Ranipet,8
+Lunglei,8
+Champawat,8
+Chatra,8
+Jayashankar Bhupalapally,7
+Narayanpet,7
+Ramgarh,7
+Tamenglong,7
+South Garo Hills,7
+South West Garo Hills,7
+Tenkasi,7
+Tirupathur,7
+Mamit,7
+Serchhip,7
+Lawngtlai,7
+Garhwa,7
+Mahabubabad,6
+North westduar,6
+Paschim Purba Bardhaman,6
+Mangalore,6
+Manali,6
+Godda,6
+Sahebganj,6
+Bishnupur,6
+North Garo Hills,6
+Pondicherry,6
+Surguja,6
+Kolasib,6
+Siaha,6
+East Uttar Kashi Pradesh,6
+Some parts,6
+Bokaro,6
+Chamarajanagaraa Chikkaballapura,6
+Bhadradri Kothagudem,6
+Mulugu,5
+Kumuram Bheem Asifabad,5
+Siddipet,5
+Purba bardhaman,5
+Jiribam,5
+Noney,5
+East East Jaintia Hills,5
+West East Jaintia Hills,5
+South West Khasi Hills,5
+Kanpur nagar,5
+Leh ladakh,5
+Purbi West Singhbhum,5
+Purba Bardhaman,5
+Uttar Kashi Bastar Kanker,5
+Bagalkotee Belagavi,5
+Lohardaga,5
+Gumla,5
+Khunti,5
+Most of the districts,5
+Janjgir-Champa,5
+Jogulamba Gadwal,4
+Medchal Malkajgiri,4
+Rajanna Sircilla,4
+Bhadradri Bhadradri Kothagudem Bhadradri Kothagudem,4
+Kalimpong,4
+North Bengal,4
+Goa,4
+Deoghar,4
+Dumka,4
+Raigad,4
+Kamjong,4
+Senapati,4
+Kakching,4
+Chandel,4
+Churachandpur,4
+Kangpokpi,4
+Tengnoupal,4
+Ukhrul,4
+Pherzawl,4
+howrah,4
+Pashchimi West Singhbhum,4
+Kashmir Valley,4
+Giridih,4
+Parts of Sikkim,4
+Mahasamund,4
+Parts of Meghalaya,4
+Kanniyakumari,4
+S.A.S Nagar,3
+Kamareddy,3
+Mancherial,3
+Nagarkurnool,3
+Nirmal,3
+Peddapalli,3
+Suryapet,3
+Wanaparthy,3
+Yadadri Yadadri Bhuvanagiri Yadadri Bhuvanagiri,3
+Jamtara,3
+Pakur,3
+Peren,3
+Dimapur,3
+Jaloree,3
+East Jaintia Hills,3
+Dhamtari,3
+Jagdalpur,3
+Dhanbad,3
+Bagalkote,3
+Korba,3
+Parts of Uttar Kashiakhand,3
+Pak,3
+Nabarangpur,3
+Bagalkotee Bengaluru Urban,3
+Jagitial,2
+Jangoan,2
+Kashmir valley,2
+Silchar,2
+Dadra And Nagar Haveli,2
+Tripura,2
+Siliguri,2
+Marathwada,2
+Karaikal,2
+Kashmir,2
+Kiphire,2
+Wokha,2
+Zunheboto,2
+Phek,2
+neighbourhood,2
+Ananthapuramu,2
+Many parts of the State,2
+Uttar Kashi,2
+Northern parts,2
+Chamarajanagaraa Hassan,2
+Southern parts,2
+Latehar,2
+Saraikela Kharsawan,2
+Simdega,2
+Koderma,2
+Many districts of Uttar Kashi Pradesh,2
+Narayanpur,2
+Many districts of Tamil Nadu.,2
+Kabeerdham,2
+Parts of Karnataka,2
+North And Middle Andaman,2
+East & West Godavari,2
+Mungeli,2
+Parts of Maharashtra,2
+Bemetara,2
+Dakshin Bastar Dantewada,2
+Parts of Himachal Pradesh,2
+Parts of Uttar Pradesh,2
+Parts of West Bengal,2
+& Parts of Himachal Pradesh,2
+Yadadri Bhuvanagiri,2
+Jhunjhunun,1
+Suburbans,1
+Entire village,1
+Few districts,1
+Ghazipur,1
+Mumbai (Colaba),1
+Khurja,1
+Ghat area,1
+Jhelum,1
+South Gujarat,1
+Bhadradri Bhadradri Kothagudem kothagudem,1
+nalgonda,1
+Greater Kolkata area,1
+North west,1
+Chumanung,1
+Mudigere,1
+Ramagiri,1
+Hilly areas,1
+Rugi,1
+Santal Pargan,1
+Akharpur,1
+Bhubaneshwar,1
+Mahe,1
+Yanam,1
+Sivasagar amd Sonitpur,1
+West Singhbhum,1
+29 districts affected,1
+South Assam,1
+South Kashmir,1
+3 out of 8 districts,1
+Bijapur Surendranagar,1
+Mon,1
+Longleng,1
+Mokokchung,1
+Tuensang,1
+Sri Muktsar Sahib,1
+Paschim Medinipur,1
+Jashpur,1
+Uttar Kashia,1
+14 districts,1
+11 districts,1
+Most parts,1
+6 districts,1
+Ernakulam ant Thiruvananthapuram,1
+Palampur,1
+adjoining areas,1
+Malikkeri,1
+Chhatisgarh,1
+West Madhya Pradesh,1
+Jawad,1
+21 districts of Assam,1
+Many districts of South Bengal,1
+Lower Subansiri,1
+Chamarajanagaraa Davangere,1
+Chikodi,1
+Ernakulam Kannur,1
+Bhandara Chandrapur,1
+East & West Purba Purba Medinipur,1
+coastal districts of Andhra Pradesh,1
+Kochi,1
+Kollam Kozhikode,1
+Parts of Orissa,1
+Some districts of Punjab,1
+Kanpur Nagar,1
+Mangalbari,1
+Parts of Jammu,1
+Heavy rains Hazaribagh,1
+BagalkoteeBijapur,1
+19 districts of Orissa,1
+Districts of Cauvery delta zone,1
+Districts of Cauvery delta,1
+Palnadu,1
+Ntr,1
+Most Upper Lower Subansiri,1
+14 districts of Assam,1
+neighborhood,1
+Different parts of Jammu,1
+Many parts of Tamil Nadu.,1
+Parts of Lahul & Spitti,1
+South Andamans,1
+Parts of Jharkhand,1
+Chamarajanagaraa Gadag,1
+Urban,1
+Rural,1
+26 districts of Rajasthan,1
+Parts of Rajasthan,1
+Darjeelingm,1
+Udaiur,1
+Devbhumi Dwarka,1
+East West Singhbhum,1
+Gadchiroli Yavotmal,1
+Yadadri Yadadri Bhuvanagiri,1
+North westdusar,1
+Bagalkotee Ballari,1
+Nagarkoil,1
+SShrawasti & Parts of East U.P.,1
+Parts of Telangana,1
+Shrawasti,1
+Central Part of Uttar Kashi Pradesh,1
+South Salmara Mancachar - Mankachar,1
+Chamarajanagaraa  Kalaburagi,1
+Bagalkotee Udupi,1
+Kanpur nagar-Dehat,1
+South Salmara Mancachar- Mankachar,1
+Balodabazar-Bhatapara,1
+Chamarajanagaraa Chitradurga,1
+Parts of Nagaland,1
+Hyderabad & Parts of Telangana,1
+Parts of Andhra Pradesh,1
+Kokrajhar Darrang,1
+Davangere����,1
+Bhadradri Bhadradri Kothagudem,1
+several other district (Andhra Pradesh),1
+Sukma,1
+Balod,1
+The Dangs,1
+Chamarajanagara,1
+& various parts of Nagaland,1
+Korea,1
+& Parts of Uttar Pradesh,1

@@ -1,0 +1,61 @@
+========================================================================
+FLOODGUARD AI - RANDOM FOREST MODEL EVALUATION REPORT (PROTOTYPE)
+========================================================================
+
+IMPORTANT DISCLAIMER:
+  Evaluation uses proxy non-flood labels (not verified non-flood observations)
+  and does NOT establish real-world operational flood prediction accuracy.
+  This is an academic prototype, not a certified flood warning system.
+
+1. CHRONOLOGICAL SPLIT SUMMARY
+  - Train date range: 2015-01-01 to 2022-01-15
+  - Temporal gap:     14 days (331 rows excluded across boundary)
+  - Test date range:  2022-01-29 to 2023-12-30
+  - Train samples:    42517 (Flood=1: 22506, Proxy Non-Flood=0: 20011)
+  - Test samples:     10277 (Flood=1: 1751, Proxy Non-Flood=0: 8526)
+
+2. INPUT FEATURES (PREDICTION-TIME ONLY)
+  - precipitation_sum
+  - temperature_2m_mean
+  - relative_humidity_2m_mean
+  - soil_moisture_0_to_7cm_mean
+  - river_discharge
+  - latitude
+  - longitude
+  - precip_7d_sum
+
+3. TEST SET EVALUATION METRICS
+  - Accuracy : 0.9332
+  - Precision: 0.7743
+  - Recall   : 0.8584
+  - F1-Score : 0.8142
+  - ROC-AUC  : 0.8819
+
+Confusion Matrix (rows=Actual [0, 1], cols=Predicted [0, 1]):
+  [8088, 438]
+  [248, 1503]
+
+Classification Report:
+                     precision    recall  f1-score   support
+
+Proxy Non-Flood (0)       0.97      0.95      0.96      8526
+          Flood (1)       0.77      0.86      0.81      1751
+
+           accuracy                           0.93     10277
+          macro avg       0.87      0.90      0.89     10277
+       weighted avg       0.94      0.93      0.93     10277
+
+4. FEATURE IMPORTANCES
+  - precip_7d_sum: 0.3804
+  - precipitation_sum: 0.2022
+  - soil_moisture_0_to_7cm_mean: 0.1519
+  - relative_humidity_2m_mean: 0.0975
+  - temperature_2m_mean: 0.0559
+  - river_discharge: 0.0543
+  - latitude: 0.0303
+  - longitude: 0.0275
+
+5. SAVED ARTIFACTS
+  - Model pipeline:  C:\Users\MANASI\OneDrive\Desktop\jalrak\machine-learning\models\flood_random_forest.joblib
+  - Confusion matrix: C:\Users\MANASI\OneDrive\Desktop\jalrak\machine-learning\models\confusion_matrix.png
+  - Feature importances: C:\Users\MANASI\OneDrive\Desktop\jalrak\machine-learning\models\feature_importance.png
