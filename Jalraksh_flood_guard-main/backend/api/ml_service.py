@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import csv
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import math
+import io
 from pathlib import Path
 import time
 from typing import Any
@@ -313,40 +315,46 @@ def fetch_indian_villages(state: str) -> list[dict[str, Any]]:
         return cached[1]
 
     # The public static mirror is based on the Government of India's LGD and
-    # includes complete village rosters for these five states. Fetch district
-    # and subdistrict documents concurrently so users get names even when
-    # Overpass is unreachable from the hosting provider.
+    # includes complete village rosters for these five states. Use its flat
+    # CSV artifact so a state roster needs one request, not hundreds of API calls.
     slug = LGD_STATE_SLUGS.get(canonical)
     if slug:
-        state_response = requests.get(f"{LGD_VILLAGE_API}/states/{slug}.json", timeout=15)
-        state_response.raise_for_status()
-        district_urls = [item["url"] for item in state_response.json().get("districts", []) if item.get("url")]
+        csv_url = f"https://github.com/mchittineni/india-village-finder/releases/latest/download/{slug}_villages.csv"
+        response = requests.get(csv_url, timeout=35)
+        response.raise_for_status()
+        reader = csv.DictReader(io.StringIO(response.content.decode("utf-8-sig")))
+        rows = list(reader)
+        headers = {key.strip().casefold(): key for key in (reader.fieldnames or [])}
 
-        def get_json(url: str) -> dict[str, Any]:
-            response = requests.get(url, timeout=20)
-            response.raise_for_status()
-            return response.json()
+        def field(*names: str) -> str | None:
+            return next((headers[name] for name in names if name in headers), None)
 
-        with ThreadPoolExecutor(max_workers=16) as pool:
-            districts = list(pool.map(get_json, district_urls))
-            subdistrict_urls = [
-                item["url"] for district in districts
-                for item in district.get("subdistricts", []) if item.get("url")
-            ]
-            subdistricts = list(pool.map(get_json, subdistrict_urls))
-
+        village_key = field("village", "village name", "name") or next(
+            (key for normalized, key in headers.items() if "village" in normalized and "native" not in normalized), None
+        )
+        district_key = field("district", "district name") or next(
+            (key for normalized, key in headers.items() if "district" in normalized), None
+        )
+        lat_key = field("lat", "latitude")
+        lon_key = field("lon", "longitude", "lng")
         villages: list[dict[str, Any]] = []
-        for subdistrict in subdistricts:
-            district_name = (subdistrict.get("district") or {}).get("name", "")
-            for item in subdistrict.get("villages", []):
-                villages.append({
-                    "name": item.get("name", ""),
-                    "district": district_name,
-                    "state": canonical,
-                    "latitude": item.get("lat"),
-                    "longitude": item.get("lon"),
-                    "place_type": item.get("category", "rural"),
-                })
+        for row in rows:
+            name = (row.get(village_key) or "").strip() if village_key else ""
+            if not name:
+                continue
+            try:
+                lat = float(row[lat_key]) if lat_key and row.get(lat_key) else None
+                lon = float(row[lon_key]) if lon_key and row.get(lon_key) else None
+            except (TypeError, ValueError):
+                lat, lon = None, None
+            villages.append({
+                "name": name,
+                "district": (row.get(district_key) or "").strip() if district_key else "",
+                "state": canonical,
+                "latitude": lat,
+                "longitude": lon,
+                "place_type": "rural",
+            })
         villages = [item for item in villages if item["name"]]
         villages.sort(key=lambda item: (str(item["district"]).casefold(), str(item["name"]).casefold()))
         _VILLAGES_CACHE[canonical] = (now, villages)
