@@ -2,7 +2,7 @@ services:
   - type: web
     name: jalrakshak-backend
     runtime: python
-    rootDir: backend
+    rootDir: Jalraksh_flood_guard-main/backend
     plan: free
     buildCommand: bash build.sh
     startCommand: gunicorn jalrakshak_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 120
