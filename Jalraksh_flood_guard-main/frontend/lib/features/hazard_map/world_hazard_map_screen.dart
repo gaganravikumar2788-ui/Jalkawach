@@ -233,6 +233,43 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     LatLng(35.5, 76.8),
   ];
 
+  // The mainland ring above cannot represent the Northeast because Bangladesh
+  // separates it from the Siliguri corridor. Keep these approximate state
+  // outlines as separate India polygons so hexes and listed shelters render.
+  static const List<List<LatLng>> _northEastOutlines = [
+    [ // Arunachal Pradesh
+      LatLng(26.5, 91.5), LatLng(27.0, 91.6), LatLng(28.0, 92.0),
+      LatLng(29.5, 93.2), LatLng(29.3, 97.4), LatLng(27.4, 96.5),
+      LatLng(26.5, 95.5), LatLng(26.5, 91.5),
+    ],
+    [ // Assam
+      LatLng(24.0, 89.6), LatLng(25.0, 89.5), LatLng(26.2, 89.7),
+      LatLng(27.8, 89.8), LatLng(28.2, 93.0), LatLng(27.8, 95.6),
+      LatLng(26.8, 96.1), LatLng(25.7, 95.3), LatLng(24.8, 93.7),
+      LatLng(24.0, 92.4), LatLng(24.0, 89.6),
+    ],
+    [ // Meghalaya
+      LatLng(25.0, 89.7), LatLng(26.2, 89.8), LatLng(26.2, 92.8),
+      LatLng(25.0, 92.6), LatLng(25.0, 89.7),
+    ],
+    [ // Nagaland
+      LatLng(25.1, 93.3), LatLng(26.9, 93.3), LatLng(27.2, 95.3),
+      LatLng(25.5, 95.5), LatLng(25.1, 93.3),
+    ],
+    [ // Manipur
+      LatLng(23.8, 93.0), LatLng(25.8, 93.0), LatLng(25.7, 94.8),
+      LatLng(24.0, 94.8), LatLng(23.8, 93.0),
+    ],
+    [ // Mizoram
+      LatLng(21.9, 92.1), LatLng(24.6, 92.0), LatLng(24.4, 93.5),
+      LatLng(22.0, 93.7), LatLng(21.9, 92.1),
+    ],
+    [ // Tripura
+      LatLng(22.9, 91.0), LatLng(24.5, 91.0), LatLng(24.5, 92.5),
+      LatLng(23.0, 92.6), LatLng(22.9, 91.0),
+    ],
+  ];
+
   // Bundled fallback points are India-only. The live India district catalog
   // replaces this list when the backend is reachable.
   static const List<WorldFloodZone> _seedZones = [
@@ -640,12 +677,17 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   }
 
   bool _isInsideIndia(LatLng point) {
+    if (_pointInPolygon(_indiaOutline, point)) return true;
+    return _northEastOutlines.any((outline) => _pointInPolygon(outline, point));
+  }
+
+  bool _pointInPolygon(List<LatLng> outline, LatLng point) {
     var inside = false;
-    for (var i = 0, j = _indiaOutline.length - 1;
-        i < _indiaOutline.length;
+    for (var i = 0, j = outline.length - 1;
+        i < outline.length;
         j = i++) {
-      final a = _indiaOutline[i];
-      final b = _indiaOutline[j];
+      final a = outline[i];
+      final b = outline[j];
       final crosses = (a.latitude > point.latitude) !=
           (b.latitude > point.latitude);
       if (crosses &&
