@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import math
 from pathlib import Path
@@ -17,6 +17,8 @@ from django.conf import settings
 OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 OPEN_METEO_FLOOD_URL = "https://flood-api.open-meteo.com/v1/flood"
 OPEN_METEO_GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
+MET_NO_LOCATIONFORECAST_URL = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+NASA_POWER_DAILY_URL = "https://power.larc.nasa.gov/api/temporal/daily/point"
 NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 NDMA_SACHET_CAP_URL = "https://sachet.ndma.gov.in/cap_public_website/FetchAllAlertDetails"
 
@@ -407,6 +409,81 @@ def _fetch_weather(lat: float, lon: float) -> dict[str, Any]:
     return w_resp.json()
 
 
+def _fetch_fallback_weather(lat: float, lon: float) -> dict[str, Any]:
+    """Build the same feature shape from MET Norway forecast + NASA POWER history."""
+    met_resp = _HTTP_SESSION.get(
+        MET_NO_LOCATIONFORECAST_URL,
+        params={"lat": round(lat, 4), "lon": round(lon, 4)},
+        headers={"User-Agent": "Jalkawach/1.0 (https://github.com/gaganravikumar2788-ui/Jalkawach)"},
+        timeout=10,
+    )
+    met_resp.raise_for_status()
+    met_data = met_resp.json()
+
+    now_utc = datetime.now(timezone.utc)
+    end_date = now_utc.date()
+    start_date = end_date - timedelta(days=6)
+    nasa_resp = _HTTP_SESSION.get(
+        NASA_POWER_DAILY_URL,
+        params={
+            "parameters": "PRECTOTCORR,SFMC",
+            "community": "AG",
+            "latitude": lat,
+            "longitude": lon,
+            "start": start_date.strftime("%Y%m%d"),
+            "end": end_date.strftime("%Y%m%d"),
+            "format": "JSON",
+        },
+        timeout=12,
+    )
+    nasa_resp.raise_for_status()
+    nasa_data = nasa_resp.json().get("properties", {}).get("parameter", {})
+
+    points: list[tuple[datetime, dict[str, Any]]] = []
+    for row in (met_data.get("properties", {}).get("timeseries") or []):
+        try:
+            stamp = datetime.fromisoformat(str(row["time"]).replace("Z", "+00:00"))
+            points.append((stamp, row["data"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    horizon_end = now_utc + timedelta(hours=24)
+    forecast = [(stamp, data) for stamp, data in points if now_utc <= stamp <= horizon_end]
+    if not forecast:
+        raise ValueError("MET Norway returned no forecast points for the next 24 hours")
+
+    temps, humidities = [], []
+    precipitation = 0.0
+    for _, data in forecast:
+        details = (data.get("instant") or {}).get("details") or {}
+        if details.get("air_temperature") is not None:
+            temps.append(float(details["air_temperature"]))
+        if details.get("relative_humidity") is not None:
+            humidities.append(float(details["relative_humidity"]))
+        next_hour = data.get("next_1_hours") or {}
+        amount = (next_hour.get("details") or {}).get("precipitation_amount")
+        if amount is not None:
+            precipitation += float(amount)
+
+    rain_by_date = nasa_data.get("PRECTOTCORR") or {}
+    soil_by_date = nasa_data.get("SFMC") or {}
+    valid_rain = [float(v) for v in rain_by_date.values() if v is not None and math.isfinite(float(v)) and 0 <= float(v) < 9000]
+    valid_soil = [float(v) for v in soil_by_date.values() if v is not None and math.isfinite(float(v)) and 0 <= float(v) <= 1]
+    if not temps or not humidities or not valid_rain or not valid_soil:
+        raise ValueError("MET Norway or NASA POWER returned incomplete fallback weather features")
+
+    return {
+        "daily": {
+            "time": [end_date.isoformat()],
+            "precipitation_sum": [precipitation],
+            "temperature_2m_mean": [sum(temps) / len(temps)],
+            "relative_humidity_2m_mean": [sum(humidities) / len(humidities)],
+        },
+        "hourly": {},
+        "fallback_soil_moisture": sum(valid_soil) / len(valid_soil),
+        "fallback_precip_7d_sum": sum(valid_rain),
+    }
+
+
 def _fetch_flood(lat: float, lon: float) -> dict[str, Any]:
     f_resp = _HTTP_SESSION.get(
         OPEN_METEO_FLOOD_URL,
@@ -428,13 +505,30 @@ def fetch_live_prediction_features(lat: float, lon: float) -> dict[str, Any]:
         w_future = pool.submit(_fetch_weather, lat, lon)
         f_future = pool.submit(_fetch_flood, lat, lon)
 
+        weather_source = "Open-Meteo Weather Forecast API (past_days=6, forecast_days=1)"
+        weather_error = None
         try:
             w_data = w_future.result()
+            primary_daily = w_data.get("daily") or {}
+            primary_times = primary_daily.get("time") or []
+            if not primary_times or any(not primary_daily.get(key) for key in (
+                "precipitation_sum", "temperature_2m_mean", "relative_humidity_2m_mean"
+            )):
+                raise ValueError("Open-Meteo returned incomplete daily weather features")
+            if _compute_today_soil_moisture_0_7cm(
+                w_data.get("hourly") or {}, str(primary_times[-1])
+            ) is None:
+                raise ValueError("Open-Meteo returned no soil moisture values")
         except Exception as exc:
-            raise EnvironmentalDataError(
-                f"Open-Meteo Weather Forecast API request failed: {exc}",
-                status_code=503,
-            ) from exc
+            weather_error = exc
+            try:
+                w_data = _fetch_fallback_weather(lat, lon)
+                weather_source = "MET Norway Locationforecast (next 24h) + NASA POWER Daily (rain and soil moisture)"
+            except Exception as fallback_exc:
+                raise EnvironmentalDataError(
+                    f"Weather providers unavailable: Open-Meteo: {weather_error}; fallback: {fallback_exc}",
+                    status_code=503,
+                ) from fallback_exc
 
         try:
             f_data = f_future.result()
@@ -467,13 +561,16 @@ def fetch_live_prediction_features(lat: float, lon: float) -> dict[str, Any]:
     hum_today = hum_series[-1]
 
     valid_7d = [float(x) for x in precip_series[-7:] if x is not None]
-    precip_7d_sum = (
+    fallback_rain = w_data.get("fallback_precip_7d_sum")
+    precip_7d_sum = fallback_rain if fallback_rain is not None else (
         round(sum(valid_7d), 3)
         if len(valid_7d) == len(precip_series[-7:]) and len(valid_7d) > 0
         else None
     )
 
-    soil_moisture_today = _compute_today_soil_moisture_0_7cm(hourly_w, today_str)
+    soil_moisture_today = w_data.get("fallback_soil_moisture")
+    if soil_moisture_today is None:
+        soil_moisture_today = _compute_today_soil_moisture_0_7cm(hourly_w, today_str)
     river_discharge_today = discharge_series[0] if discharge_series else None
 
     raw_features = {
@@ -500,7 +597,7 @@ def fetch_live_prediction_features(lat: float, lon: float) -> dict[str, Any]:
         "features": raw_features,
         "observation_date": today_str,
         "sources": {
-            "weather": "Open-Meteo Weather Forecast API (past_days=6, forecast_days=1)",
+            "weather": weather_source,
             "flood": "Open-Meteo Flood API / GloFAS (forecast_days=1)",
         },
     }
