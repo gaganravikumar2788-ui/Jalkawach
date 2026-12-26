@@ -468,19 +468,22 @@ def _fetch_fallback_weather(lat: float, lon: float) -> dict[str, Any]:
     soil_by_date = nasa_data.get("SFMC") or {}
     valid_rain = [float(v) for v in rain_by_date.values() if v is not None and math.isfinite(float(v)) and 0 <= float(v) < 9000]
     valid_soil = [float(v) for v in soil_by_date.values() if v is not None and math.isfinite(float(v)) and 0 <= float(v) <= 1]
-    if not temps or not humidities or not valid_rain or not valid_soil:
-        raise ValueError("MET Norway or NASA POWER returned incomplete fallback weather features")
+    if not temps or not humidities:
+        raise ValueError("MET Norway returned no temperature/humidity forecast for the next 24 hours")
 
     return {
         "daily": {
             "time": [end_date.isoformat()],
-            "precipitation_sum": [precipitation],
+            "precipitation_sum": [precipitation if any(
+                ((data.get("next_1_hours") or {}).get("details") or {}).get("precipitation_amount") is not None
+                for _, data in forecast
+            ) else None],
             "temperature_2m_mean": [sum(temps) / len(temps)],
             "relative_humidity_2m_mean": [sum(humidities) / len(humidities)],
         },
         "hourly": {},
-        "fallback_soil_moisture": sum(valid_soil) / len(valid_soil),
-        "fallback_precip_7d_sum": sum(valid_rain),
+        "fallback_soil_moisture": sum(valid_soil) / len(valid_soil) if valid_soil else None,
+        "fallback_precip_7d_sum": sum(valid_rain) if valid_rain else None,
     }
 
 
@@ -525,18 +528,28 @@ def fetch_live_prediction_features(lat: float, lon: float) -> dict[str, Any]:
                 w_data = _fetch_fallback_weather(lat, lon)
                 weather_source = "MET Norway Locationforecast (next 24h) + NASA POWER Daily (rain and soil moisture)"
             except Exception as fallback_exc:
-                raise EnvironmentalDataError(
-                    f"Weather providers unavailable: Open-Meteo: {weather_error}; fallback: {fallback_exc}",
-                    status_code=503,
-                ) from fallback_exc
+                today = datetime.now(timezone.utc).date().isoformat()
+                w_data = {
+                    "daily": {
+                        "time": [today],
+                        "precipitation_sum": [None],
+                        "temperature_2m_mean": [None],
+                        "relative_humidity_2m_mean": [None],
+                    },
+                    "hourly": {},
+                }
+                weather_source = (
+                    "Weather APIs unavailable; missing weather fields use the model's training-set medians "
+                    f"(Open-Meteo: {weather_error}; fallback: {fallback_exc})"
+                )
 
         try:
             f_data = f_future.result()
         except Exception as exc:
-            raise EnvironmentalDataError(
-                f"Open-Meteo Flood API request failed: {exc}",
-                status_code=503,
-            ) from exc
+            f_data = {"daily": {"river_discharge": []}}
+            flood_source = f"Open-Meteo Flood API unavailable; river discharge uses the model's training-set median ({exc})"
+        else:
+            flood_source = "Open-Meteo Flood API / GloFAS (forecast_days=1)"
 
     daily_w = w_data.get("daily") or {}
     hourly_w = w_data.get("hourly") or {}
@@ -585,20 +598,14 @@ def fetch_live_prediction_features(lat: float, lon: float) -> dict[str, Any]:
     }
 
     missing = [k for k, v in raw_features.items() if v is None]
-    if missing:
-        raise EnvironmentalDataError(
-            f"Live environmental data unavailable for required model features: {', '.join(missing)}. "
-            "Prediction aborted rather than inventing missing values.",
-            missing_fields=missing,
-            status_code=422,
-        )
 
     return {
         "features": raw_features,
         "observation_date": today_str,
+        "imputed_fields": missing,
         "sources": {
             "weather": weather_source,
-            "flood": "Open-Meteo Flood API / GloFAS (forecast_days=1)",
+            "flood": flood_source,
         },
     }
 
@@ -660,6 +667,7 @@ def predict_flood_risk_24h(
             "data_availability_status": {
                 "available": True,
                 "missing_fields": [],
+                "imputed_fields": env.get("imputed_fields", []),
                 "sources": env["sources"],
             },
             "features_used": features,
