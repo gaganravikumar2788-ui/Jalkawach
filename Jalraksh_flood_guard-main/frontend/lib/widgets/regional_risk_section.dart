@@ -18,7 +18,7 @@ class RegionalRiskSection extends StatefulWidget {
 }
 
 class _RegionalRiskSectionState extends State<RegionalRiskSection> {
-  String _selectedState = 'Assam';
+  String _selectedState = 'Karnataka';
   final TextEditingController _villageSearchController = TextEditingController();
   List<Map<String, dynamic>> _villages = [];
   bool _isLoadingVillages = false;
@@ -223,7 +223,7 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Search the state directory, then tap a village for its location-based flood estimate. OpenStreetMap place listings may not include every settlement.',
+                  'Search village names here. Full LGD directories are available for Andhra Pradesh, Karnataka, Kerala, Tamil Nadu and Telangana; other states use available map place listings. Estimates need mapped coordinates.',
                   style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                 ),
                 const SizedBox(height: 8),
