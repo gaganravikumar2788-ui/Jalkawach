@@ -22,6 +22,7 @@ NASA_POWER_DAILY_URL = "https://power.larc.nasa.gov/api/temporal/daily/point"
 NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"
 NDMA_SACHET_CAP_URL = "https://sachet.ndma.gov.in/cap_public_website/FetchAllAlertDetails"
 OVERPASS_API_URL = "https://overpass-api.de/api/interpreter"
+OVERPASS_FALLBACK_URL = "https://overpass.kumi.systems/api/interpreter"
 LGD_VILLAGE_API = "https://mchittineni.github.io/india-village-finder/api/v1"
 LGD_STATE_SLUGS = {
     "Andhra Pradesh": "andhra_pradesh",
@@ -362,13 +363,23 @@ def fetch_indian_villages(state: str) -> list[dict[str, Any]]:
         'relation(area.stateArea)["place"~"^(village|hamlet)$"];'
         ');out center tags;'
     )
-    response = _HTTP_SESSION.post(
-        OVERPASS_API_URL,
-        data={"data": query},
-        headers={"User-Agent": "Jalkawach/1.0 (https://github.com/gaganravikumar2788-ui/Jalkawach)"},
-        timeout=55,
-    )
-    response.raise_for_status()
+    response = None
+    last_error = None
+    for endpoint in (OVERPASS_FALLBACK_URL, OVERPASS_API_URL):
+        try:
+            candidate = _HTTP_SESSION.post(
+                endpoint,
+                data={"data": query},
+                headers={"User-Agent": "Jalkawach/1.0 (https://github.com/gaganravikumar2788-ui/Jalkawach)"},
+                timeout=22,
+            )
+            candidate.raise_for_status()
+            response = candidate
+            break
+        except requests.RequestException as exc:
+            last_error = exc
+    if response is None:
+        raise RuntimeError(f"Village directory providers are unavailable: {last_error}")
     elements = response.json().get("elements") or []
     villages: list[dict[str, Any]] = []
     seen: set[tuple[str, int, int]] = set()
