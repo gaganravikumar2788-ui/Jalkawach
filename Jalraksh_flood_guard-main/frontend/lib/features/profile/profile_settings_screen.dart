@@ -526,7 +526,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Developed with Flutter & Dart for the Disaster Preparedness & Emergency Alerts Initiative. Integrated with OpenStreetMap geospatial layers, Central Water Commission (CWC) telemetry protocols, and India Meteorological Department (IMD) early warning guidelines.',
+            'Developed with Flutter & Dart for flood preparedness and emergency alerts. Uses OpenStreetMap geospatial layers and live weather inputs for location-based model estimates.',
             style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.4),
           ),
           const SizedBox(height: 10),

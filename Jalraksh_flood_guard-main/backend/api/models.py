@@ -102,7 +102,7 @@ class FloodRiskReport(models.Model):
     soil_saturation_percent = models.FloatField(default=50.0)
     risk_explanation = models.TextField()
     is_demonstration_data = models.BooleanField(default=False)
-    data_source = models.CharField(max_length=255, default='Central Water Commission (CWC) & ML Hydrology Model')
+    data_source = models.CharField(max_length=255, default='ML Hydrology Model')
     last_updated = models.DateTimeField(default=timezone.now)
 
     # Uncertainty subfield metrics
@@ -202,7 +202,7 @@ class DisasterMonitor(models.Model):
     status_summary = models.TextField()
     affected_regions = models.CharField(max_length=255)
     safety_advisory = models.TextField()
-    reporting_agency = models.CharField(max_length=150, default='NDMA / IMD / CWC')
+    reporting_agency = models.CharField(max_length=150, default='NDMA / IMD')
     last_checked = models.DateTimeField(default=timezone.now)
 
     def __str__(self):

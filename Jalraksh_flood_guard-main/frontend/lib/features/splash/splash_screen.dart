@@ -215,7 +215,7 @@ class _SplashScreenState extends State<SplashScreen>
                         const Padding(
                           padding: EdgeInsets.symmetric(horizontal: 40),
                           child: Text(
-                            'Real-time hydrological forecasting, CWC telemetry & NDMA emergency alerts.',
+                            'Location-based flood prediction and emergency alerts.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
@@ -249,7 +249,7 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'NDMA & CWC DATA INTEGRATION READY',
+                  'FLOOD PREDICTION & EMERGENCY ALERTS',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,

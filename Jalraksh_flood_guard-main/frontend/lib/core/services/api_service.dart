@@ -539,12 +539,12 @@ class ApiService {
         confidenceScore: 0.88,
         lowerBoundScore: 71.0,
         upperBoundScore: 86.0,
-        modelName: 'Hydrological Ensemble ML v2.4 (CWC Telemetry + LSTM Catchment Model)',
+        modelName: 'Hydrological Ensemble ML v2.4 (LSTM Catchment Model)',
         uncertaintyDescription:
             'Uncertainty margin ±7.5% due to varying runoff coefficients and upstream dam reservoir outflow schedules.',
       ),
       isDemonstrationData: true,
-      dataSource: 'Central Water Commission (CWC) & State Hydrology Cell',
+      dataSource: 'State Hydrology Model',
       lastUpdated: now.subtract(const Duration(minutes: 12)),
     );
   }
@@ -556,14 +556,14 @@ class ApiService {
         id: 'alt_001',
         title: 'Severe Flash Flood Alert: Ganga Diara & Low-Lying Wards',
         description:
-            'CWC river gauge station at Digha Ghat reports rapid rise (+3.5 cm/hr). Inundation of riverine settlements in Danapur, Maner, and Raghopur Diara is imminent within 6 to 12 hours.',
+            'The model estimates elevated riverine flood risk around Danapur, Maner, and Raghopur Diara over the next 6 to 12 hours.',
         severity: RiskLevel.severe,
         affectedLocation: 'Danapur, Maner & Raghopur Diara',
         affectedDistrict: 'Patna & Vaishali',
         state: 'Bihar',
         issuedAt: now.subtract(const Duration(minutes: 25)),
         validUntil: now.add(const Duration(hours: 18)),
-        source: 'Bihar State Disaster Management Authority (BSDMA) & CWC',
+        source: 'Bihar State Disaster Management Authority (BSDMA)',
         isOfficialGovernmentWarning: true,
         isUrgentEvacuation: true,
         recommendedSafetyActions: [
@@ -641,7 +641,7 @@ class ApiService {
         state: 'Bihar',
         issuedAt: now.subtract(const Duration(hours: 12)),
         validUntil: now.add(const Duration(hours: 48)),
-        source: 'Central Water Commission (CWC)',
+        source: 'State Hydrology Model',
         isOfficialGovernmentWarning: true,
         isUrgentEvacuation: false,
         recommendedSafetyActions: [
@@ -661,7 +661,7 @@ class ApiService {
         statusSummary: 'Ganga river near danger mark; monsoon runoff active.',
         affectedRegions: 'Patna, Vaishali, Bhagalpur, Assam (Dhemaji)',
         safetyAdvisory: 'Prepare emergency kits and avoid river embankments.',
-        reportingAgency: 'CWC & BSDMA',
+        reportingAgency: 'BSDMA',
         lastChecked: now,
       ),
       DisasterMonitorModel(
@@ -1009,30 +1009,5 @@ class ApiService {
     throw Exception('Failed to load official advisories');
   }
 
-  Future<Map<String, dynamic>> fetchCwcForecasts({
-    double? latitude,
-    double? longitude,
-    String? state,
-    String? district,
-  }) async {
-    final params = <String, String>{
-      if (latitude != null) 'latitude': latitude.toString(),
-      if (longitude != null) 'longitude': longitude.toString(),
-      if (state != null && state.isNotEmpty) 'state': state,
-      if (district != null && district.isNotEmpty) 'district': district,
-    };
-    final uri = _buildRootApiUri('/api/cwc-forecasts/', queryParameters: params);
-    final response = await _client
-        .get(uri, headers: {'Accept': 'application/json'})
-        .timeout(const Duration(seconds: 25));
-    final decoded = jsonDecode(response.body);
-    if (response.statusCode == 200 && decoded is Map<String, dynamic>) {
-      return decoded;
-    }
-    final error = decoded is Map<String, dynamic>
-        ? (decoded['error'] ?? 'CWC forecast service unavailable').toString()
-        : 'CWC forecast service returned HTTP ${response.statusCode}';
-    throw Exception(error);
-  }
 }
 

@@ -91,7 +91,7 @@ class _MultiDisasterScreenState extends State<MultiDisasterScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Hazards with "ACTIVE VERIFIED WARNING" reflect confirmed bulletins from nodal agencies (IMD, CWC, GSI, NCS, INCOIS). Other hazards show normal baseline monitoring.',
+                                'Hazards with "ACTIVE VERIFIED WARNING" reflect confirmed bulletins from nodal agencies (IMD, GSI, NCS, INCOIS). Other hazards show normal baseline monitoring.',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: Colors.blue.shade900,

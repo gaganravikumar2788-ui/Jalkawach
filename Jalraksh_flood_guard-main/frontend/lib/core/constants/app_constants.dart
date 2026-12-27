@@ -125,6 +125,6 @@ class AppConstants {
 
   // Demo Notice Disclaimer
   static const String demoDataNotice =
-      'DEMONSTRATION MODE: Data is simulated for architecture evaluation. Connect to FastAPI backend for live IMD & CWC telemetry.';
+      'DEMONSTRATION MODE: Data is simulated for architecture evaluation. Connect to the backend for live weather and official emergency advisories.';
 }
 

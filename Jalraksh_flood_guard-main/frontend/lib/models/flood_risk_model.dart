@@ -54,7 +54,7 @@ class FloodRiskModel {
           : PredictionUncertainty.defaultModel(),
       isDemonstrationData: json['is_demonstration_data'] ?? true,
       dataSource: json['data_source'] ??
-          'Central Water Commission (CWC) & ML Hydrology Model',
+          'ML Hydrology Model',
       lastUpdated: json['last_updated'] != null
           ? DateTime.parse(json['last_updated'])
           : DateTime.now(),

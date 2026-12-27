@@ -299,7 +299,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
               ),
               _buildQuickActionTile(
                 title: 'Flood Risk',
-                subtitle: 'CWC Telemetry',
+                subtitle: 'ML Hydrology Model',
                 icon: Icons.tsunami_rounded,
                 color: const Color(0xFF1976D2),
                 onTap: () => widget.onNavigateToTab(4), // Flood Risk

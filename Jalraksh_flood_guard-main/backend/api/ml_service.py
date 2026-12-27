@@ -49,10 +49,9 @@ DEFAULT_MODEL_PATH = BASE_PROJECT_DIR / "machine-learning" / "models" / "flood_r
 TRAINING_LOCATIONS_CSV = BASE_PROJECT_DIR / "machine-learning" / "data" / "india_locations.csv"
 
 PROTOTYPE_DISCLAIMER = (
-    "Model estimate trained with proxy non-flood labels, not verified CWC "
-    "station observations. It uses Open-Meteo weather and GloFAS inputs; it is "
-    "not the official CWC forecast and does not establish operational accuracy. "
-    "Use the linked CWC station forecast for official river-level guidance."
+    "Model estimate trained with proxy non-flood labels, not verified flood "
+    "observations. It uses Open-Meteo weather and GloFAS inputs and does not "
+    "establish operational accuracy. Follow official government alerts."
 )
 
 FLOOD_PRONE_REGIONS_CATALOG: list[dict[str, Any]] = [

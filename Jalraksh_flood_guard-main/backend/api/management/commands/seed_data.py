@@ -316,10 +316,10 @@ class Command(BaseCommand):
                     'confidence_score': 0.88,
                     'lower_bound_score': max(10, r_cfg['score'] - 8),
                     'upper_bound_score': min(100, r_cfg['score'] + 8),
-                    'model_name': 'Hydrological Ensemble ML v2.4 (CWC Telemetry + LSTM)',
+                    'model_name': 'Hydrological Ensemble ML v2.4 (LSTM Catchment Model)',
                     'uncertainty_description': 'Prediction interval at 90% confidence level based on rainfall ensemble and dam outflow schedules.',
                     'is_demonstration_data': False,
-                    'data_source': 'Central Water Commission (CWC) & ML Hydrology Model',
+                    'data_source': 'ML Hydrology Model',
                     'last_updated': timezone.now(),
                 }
             )
@@ -437,7 +437,7 @@ class Command(BaseCommand):
                 'status_summary': 'Active flood situations across Gangetic Bihar, Brahmaputra Assam, and Coastal Odisha.',
                 'affected_regions': 'Bihar, Assam, Odisha, West Bengal',
                 'safety_advisory': 'Keep mobile devices charged, monitor SDRF/NDRF VHF advisories, avoid waterlogged underpasses.',
-                'reporting_agency': 'Central Water Commission (CWC) & NDMA',
+                'reporting_agency': 'NDMA',
             },
             {
                 'type': 'cyclone',

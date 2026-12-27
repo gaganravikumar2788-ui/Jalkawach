@@ -35,7 +35,7 @@ class EmergencyAlertsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             const Text(
-              'Only notices returned by the official NDMA Sachet feed are listed here. For river-station levels and forecasts, open the CWC Flood Forecast tab.',
+              'Only notices returned by the official NDMA Sachet feed are listed here.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
             ),
             const SizedBox(height: 16),

@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/constants/app_colors.dart';
 import '../models/ml_flood_prediction_model.dart';
@@ -18,11 +17,6 @@ class MlPredictionCard extends StatefulWidget {
 
 class _MlPredictionCardState extends State<MlPredictionCard> {
   final TextEditingController _searchController = TextEditingController();
-
-  Future<void> _openOfficialCwcForecast() async {
-    final uri = Uri.parse('https://aff.india-water.gov.in/table.php');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
 
   @override
   void dispose() {
@@ -119,21 +113,6 @@ class _MlPredictionCardState extends State<MlPredictionCard> {
               ),
             ],
           ),
-
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: _openOfficialCwcForecast,
-              icon: const Icon(Icons.open_in_new_rounded, size: 15),
-              label: const Text('Official CWC 7-day station forecast'),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 10),
 
           // My Location vs Explore Regions Mode Switcher
           SegmentedButton<MonitoringMode>(

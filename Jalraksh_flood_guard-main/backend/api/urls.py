@@ -18,7 +18,6 @@ from .views import (
     SavedLocationListCreateView,
     SavedLocationDetailView,
     OfficialAdvisoriesView,
-    CwcForecastView,
 )
 
 urlpatterns = [
@@ -69,5 +68,4 @@ urlpatterns = [
     path('saved-locations/', SavedLocationListCreateView.as_view(), name='saved-locations'),
     path('saved-locations/<int:pk>/', SavedLocationDetailView.as_view(), name='saved-location-detail'),
     path('official-advisories/', OfficialAdvisoriesView.as_view(), name='official-advisories'),
-    path('cwc-forecasts/', CwcForecastView.as_view(), name='cwc-forecasts'),
 ]

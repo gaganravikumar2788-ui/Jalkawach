@@ -107,7 +107,7 @@ def get_flood_risk(location_id: str):
             "uncertainty_description": "Prediction interval at 90% confidence level based on 48h rainfall ensemble forecasts and upstream discharge."
         },
         "is_demonstration_data": False,
-        "data_source": "Central Water Commission (CWC) & ML Hydrology Model",
+        "data_source": "ML Hydrology Model",
         "last_updated": datetime.now().isoformat()
     }
 
@@ -154,7 +154,7 @@ def get_disasters():
             "status_summary": "Active flood situations across Gangetic Bihar, Brahmaputra Assam, and Coastal Odisha.",
             "affected_regions": "Bihar, Assam, Odisha, West Bengal",
             "safety_advisory": "Keep mobile devices charged, monitor SDRF/NDRF advisories, avoid waterlogged underpasses.",
-            "reporting_agency": "Central Water Commission (CWC) & NDMA",
+            "reporting_agency": "NDMA",
             "last_checked": datetime.now().isoformat()
         },
         {
