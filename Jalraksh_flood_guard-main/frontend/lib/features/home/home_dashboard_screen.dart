@@ -6,7 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/ml_prediction_provider.dart';
-import '../../widgets/cwc_forecast_card.dart';
+import '../../widgets/ml_prediction_card.dart';
 import '../../widgets/regional_risk_section.dart';
 import '../../widgets/status_banner.dart';
 
@@ -52,8 +52,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
   Future<void> _loadMlPrediction() async {
     final mlProv = Provider.of<MlPredictionProvider>(context, listen: false);
-    // The provider also resolves the selected coordinates; the visible risk is
-    // loaded from CWC station forecasts by CwcForecastCard.
     mlProv.detectGpsAndPredict();
     await Future.wait([
       mlProv.loadFloodProneRegionsCatalog(),
@@ -98,9 +96,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
             const SizedBox(height: 12),
 
-            // 1. CWC station risk (official source)
-            CwcForecastCard(
+            // Restore the original location prediction card.
+            MlPredictionCard(
               provider: mlProv,
+              onOpenMap: () => widget.onNavigateToTab(2),
             ),
 
             const SizedBox(height: 18),
@@ -432,7 +431,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                               children: [
                                 Text('Choose your area', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
                                 SizedBox(height: 3),
-                                Text('Search states, districts, towns or villages across India', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                                Text('Search states, districts or cities across India', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                               ],
                             ),
                           ),
@@ -446,7 +445,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                         controller: searchController,
                         textInputAction: TextInputAction.search,
                         decoration: InputDecoration(
-                          hintText: 'Type a state, district or village',
+                          hintText: 'Type a state, district or city',
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffixIcon: query.isEmpty ? null : IconButton(
                             icon: const Icon(Icons.clear_rounded),

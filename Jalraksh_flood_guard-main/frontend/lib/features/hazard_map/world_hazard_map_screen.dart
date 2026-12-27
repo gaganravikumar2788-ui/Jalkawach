@@ -204,7 +204,6 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
 
   WorldFloodZone? _tappedZone;
   List<WorldFloodZone> _zones = [];
-  List<_HexCell> _hexCells = [];
 
   // A simplified mainland outline is used only to keep the equal-size hex grid
   // off neighboring countries. Risk itself comes from the nearest live Indian
@@ -598,7 +597,6 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   void initState() {
     super.initState();
     _zones = _seedZones.where((zone) => zone.country == 'India').toList();
-    _hexCells = _buildHexCells();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<SheltersProvider>(context, listen: false).loadShelters();
       final mlProv = Provider.of<MlPredictionProvider>(context, listen: false);
@@ -638,7 +636,6 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
       if (loaded.isNotEmpty && mounted) {
         setState(() {
           _zones = loaded;
-          _hexCells = _buildHexCells();
         });
       }
     } catch (_) {
@@ -723,10 +720,14 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   double _distanceKm(LatLng a, LatLng b) =>
       const ll.Distance().as(ll.LengthUnit.Kilometer, a, b);
 
-  List<_HexCell> _buildHexCells() {
-    if (_zones.isEmpty) return const [];
+  List<_HexCell> _buildHexCells({
+    List<MlFloodPredictionModel> predictions = const [],
+  }) {
     final liveZones = _zones.where((zone) => zone.isLiveData).toList();
-    if (liveZones.isEmpty) return const [];
+    final validPredictions = predictions.where((prediction) =>
+        prediction.dataAvailable &&
+        _isInsideIndia(LatLng(prediction.latitude, prediction.longitude))).toList();
+    if (liveZones.isEmpty && validPredictions.isEmpty) return const [];
     const radiusLat = 0.25; // About 28 km per hexagon side.
     final rowStep = math.sqrt(3) * radiusLat;
     final radiusLon = radiusLat / math.cos(22 * math.pi / 180);
@@ -748,11 +749,30 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
           );
         });
         if (vertices.where(_isInsideIndia).length < 3) continue;
-        final nearest = liveZones.reduce((a, b) =>
-            _distanceKm(a.center, center) <= _distanceKm(b.center, center)
-                ? a
-                : b);
-        cells.add(_HexCell(center, vertices, nearest.risk));
+        final nearest = liveZones.isEmpty
+            ? null
+            : liveZones.reduce((a, b) =>
+                _distanceKm(a.center, center) <= _distanceKm(b.center, center)
+                    ? a
+                    : b);
+        final nearestPrediction = validPredictions.isEmpty
+            ? null
+            : validPredictions.reduce((a, b) =>
+                _distanceKm(LatLng(a.latitude, a.longitude), center) <=
+                        _distanceKm(LatLng(b.latitude, b.longitude), center)
+                    ? a
+                    : b);
+        final predictionIsLocal = nearestPrediction != null &&
+            _distanceKm(
+                  LatLng(nearestPrediction.latitude, nearestPrediction.longitude),
+                  center,
+                ) <=
+                75;
+        final risk = predictionIsLocal
+            ? _classifyFromMlPrediction(nearestPrediction!)
+            : nearest?.risk;
+        if (risk == null) continue;
+        cells.add(_HexCell(center, vertices, risk));
       }
       column++;
     }
@@ -908,7 +928,6 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
 
     setState(() {
       _zones = updated;
-      _hexCells = _buildHexCells();
       _isLoadingLive = false;
       if (anyLiveSuccess) {
         _lastUpdatedLabel = 'Updated $timeStr';
@@ -1163,18 +1182,19 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     return _zones.where((z) => z.risk == _activeFilter).toList();
   }
 
-  int _countByRisk(FloodZoneRisk risk) =>
-      _hexCells.where((cell) => cell.risk == risk).length;
+  int _countByRisk(List<_HexCell> cells, FloodZoneRisk risk) =>
+      cells.where((cell) => cell.risk == risk).length;
 
   Widget _buildOpenStreetMap({
     required LatLng currentLocation,
     required String currentLocationName,
     required List<ShelterModel> shelters,
     required List<MlFloodPredictionModel> predictions,
+    required List<_HexCell> hexCells,
   }) {
     final hexagons = <fm.Polygon>[];
     if (_showZones) {
-      for (final cell in _hexCells) {
+      for (final cell in hexCells) {
         if (_activeFilter != null && cell.risk != _activeFilter) continue;
         hexagons.add(fm.Polygon(
           points: cell.points,
@@ -1330,6 +1350,18 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     final mlProv = context.watch<MlPredictionProvider>();
     final sheltersProv = context.watch<SheltersProvider>();
     final shelters = sheltersProv.allShelters;
+    final predictions = List<MlFloodPredictionModel>.from(
+      mlProv.regionalPredictions,
+    );
+    final currentPrediction = mlProv.prediction;
+    if (currentPrediction != null &&
+        currentPrediction.dataAvailable &&
+        !predictions.any((item) =>
+            item.latitude == currentPrediction.latitude &&
+            item.longitude == currentPrediction.longitude)) {
+      predictions.add(currentPrediction);
+    }
+    final hexCells = _buildHexCells(predictions: predictions);
 
     final currentLocPoint =
         (mlProv.gpsLatitude != null && mlProv.gpsLongitude != null)
@@ -1429,7 +1461,8 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
               currentLocation: currentLocPoint,
               currentLocationName: appState.selectedLocation['name'].toString(),
               shelters: shelters,
-              predictions: mlProv.regionalPredictions,
+              predictions: predictions,
+              hexCells: hexCells,
             ),
           ),
 
@@ -1443,10 +1476,10 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
               children: [
                 _buildSearchBar(context),
                 const SizedBox(height: 8),
-                _buildRiskFilterStrip(),
+                _buildRiskFilterStrip(hexCells),
                 const SizedBox(height: 4),
                 const Text(
-                  'Each hex uses the nearest monitored Indian district’s live rainfall and river outlook. Blank areas mean no nearby live sample.',
+                  'Hexagons follow the nearest live rainfall/river sample, or a nearby location prediction. Red is high, yellow is moderate, green is low.',
                   style: TextStyle(color: Colors.white, fontSize: 10.5, height: 1.2),
                 ),
                 if (_statusMessage != null) ...[
@@ -1608,17 +1641,17 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
     );
   }
 
-  Widget _buildRiskFilterStrip() {
-    final redCount = _countByRisk(FloodZoneRisk.high);
-    final yellowCount = _countByRisk(FloodZoneRisk.medium);
-    final greenCount = _countByRisk(FloodZoneRisk.low);
+  Widget _buildRiskFilterStrip(List<_HexCell> hexCells) {
+    final redCount = _countByRisk(hexCells, FloodZoneRisk.high);
+    final yellowCount = _countByRisk(hexCells, FloodZoneRisk.medium);
+    final greenCount = _countByRisk(hexCells, FloodZoneRisk.low);
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
           _buildFilterChip(
-            label: 'All (${_zones.length})',
+            label: 'All (${hexCells.length})',
             color: const Color(0xFF38BDF8),
             selected: _activeFilter == null,
             onTap: () => setState(() => _activeFilter = null),
