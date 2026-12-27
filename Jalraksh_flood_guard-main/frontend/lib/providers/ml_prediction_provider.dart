@@ -262,7 +262,9 @@ class MlPredictionProvider extends ChangeNotifier {
       }
     } on PermissionDeniedException {
       await _useFallbackLocation(
-        'Location permission denied. Allow location access in browser/device settings.',
+        kIsWeb
+            ? 'Browser location is blocked. Allow Location for this site in browser settings, then tap Retry GPS.'
+            : 'Location permission denied. Allow location access in app settings, then tap Retry GPS.',
         denied: true,
       );
     } on LocationServiceDisabledException {
@@ -278,7 +280,9 @@ class MlPredictionProvider extends ChangeNotifier {
         notifyListeners();
       } else {
         await _useFallbackLocation(
-          'Could not get a GPS fix. Showing Patna, Bihar until you choose an area or retry GPS.',
+          kIsWeb
+              ? 'Could not read browser location. Allow Location for this site and turn on device location, then tap Retry GPS. Showing Patna, Bihar for now.'
+              : 'Could not get a GPS fix. Turn on device location and tap Retry GPS. Showing Patna, Bihar for now.',
           denied: false,
         );
       }
