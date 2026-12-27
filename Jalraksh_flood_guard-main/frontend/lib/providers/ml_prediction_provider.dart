@@ -18,6 +18,7 @@ class MlPredictionProvider extends ChangeNotifier {
   MlFloodPredictionModel? _myLocationPrediction;
   bool _isLoadingMyLocation = false;
   bool _permissionDenied = false;
+  bool _isDetectingGps = false;
   String? _myLocationError;
   List<String> _myLocationMissingFields = [];
   String? _gpsStatusNote;
@@ -151,6 +152,11 @@ class MlPredictionProvider extends ChangeNotifier {
   ///   first, then refines with a live fix.
   /// Publishes GPS coordinates immediately before awaiting backend prediction.
   Future<void> detectGpsAndPredict({bool switchToMyLocation = true}) async {
+    // Home can retry on startup and resume while the first location request is
+    // still pending. Serialize those calls so Android/browser permission prompts
+    // cannot race and leave the screen stuck in a loading state.
+    if (_isDetectingGps) return;
+    _isDetectingGps = true;
     if (switchToMyLocation) {
       _mode = MonitoringMode.myLocation;
     }
@@ -170,10 +176,10 @@ class MlPredictionProvider extends ChangeNotifier {
         // unanswered permission prompt keep the dashboard loading forever.
         final position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-            timeLimit: Duration(seconds: 8),
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 25),
           ),
-        ).timeout(const Duration(seconds: 10));
+        ).timeout(const Duration(seconds: 27));
 
         _gpsLatitude = position.latitude;
         _gpsLongitude = position.longitude;
@@ -199,7 +205,8 @@ class MlPredictionProvider extends ChangeNotifier {
 
       LocationPermission permission = await Geolocator.checkPermission()
           .timeout(const Duration(seconds: 5));
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.unableToDetermine) {
         permission = await Geolocator.requestPermission()
             .timeout(const Duration(seconds: 30));
       }
@@ -237,10 +244,10 @@ class MlPredictionProvider extends ChangeNotifier {
       // always falls back to a known Indian location if the device is silent.
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 18),
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 30),
         ),
-      ).timeout(const Duration(seconds: 20));
+      ).timeout(const Duration(seconds: 32));
 
       final bool coordsMoved =
           _gpsLatitude == null ||
@@ -286,6 +293,9 @@ class MlPredictionProvider extends ChangeNotifier {
           denied: false,
         );
       }
+    }
+    finally {
+      _isDetectingGps = false;
     }
   }
 
