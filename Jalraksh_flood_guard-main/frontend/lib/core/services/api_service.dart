@@ -1008,5 +1008,31 @@ class ApiService {
     }
     throw Exception('Failed to load official advisories');
   }
+
+  Future<Map<String, dynamic>> fetchCwcForecasts({
+    double? latitude,
+    double? longitude,
+    String? state,
+    String? district,
+  }) async {
+    final params = <String, String>{
+      if (latitude != null) 'latitude': latitude.toString(),
+      if (longitude != null) 'longitude': longitude.toString(),
+      if (state != null && state.isNotEmpty) 'state': state,
+      if (district != null && district.isNotEmpty) 'district': district,
+    };
+    final uri = _buildRootApiUri('/api/cwc-forecasts/', queryParameters: params);
+    final response = await _client
+        .get(uri, headers: {'Accept': 'application/json'})
+        .timeout(const Duration(seconds: 25));
+    final decoded = jsonDecode(response.body);
+    if (response.statusCode == 200 && decoded is Map<String, dynamic>) {
+      return decoded;
+    }
+    final error = decoded is Map<String, dynamic>
+        ? (decoded['error'] ?? 'CWC forecast service unavailable').toString()
+        : 'CWC forecast service returned HTTP ${response.statusCode}';
+    throw Exception(error);
+  }
 }
 

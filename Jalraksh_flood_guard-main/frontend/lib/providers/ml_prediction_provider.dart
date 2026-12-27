@@ -7,26 +7,6 @@ import '../models/ml_flood_prediction_model.dart';
 
 enum MonitoringMode { myLocation, exploreRegions }
 
-class ExperimentalRiskNotification {
-  final String key;
-  final String locationName;
-  final String state;
-  final double riskScore;
-  final String riskCategory;
-  final String timestamp;
-  final bool isFromSavedLocation;
-
-  ExperimentalRiskNotification({
-    required this.key,
-    required this.locationName,
-    required this.state,
-    required this.riskScore,
-    required this.riskCategory,
-    required this.timestamp,
-    required this.isFromSavedLocation,
-  });
-}
-
 class MlPredictionProvider extends ChangeNotifier {
   final ApiService apiService;
 
@@ -79,10 +59,6 @@ class MlPredictionProvider extends ChangeNotifier {
   bool _officialAdvisoriesAvailable = false;
   List<OfficialAdvisoryModel> _officialAdvisories = [];
   String? _officialAdvisoriesError;
-
-  // Deduplicated experimental high-risk notifications
-  final Set<String> _notifiedKeys = {};
-  final List<ExperimentalRiskNotification> _experimentalNotifications = [];
 
   MlPredictionProvider({required this.apiService});
 
@@ -152,12 +128,10 @@ class MlPredictionProvider extends ChangeNotifier {
     return list;
   }
 
-  // Official Advisories & Experimental Notifications Getters
+  // Official Advisory Getters
   bool get officialAdvisoriesAvailable => _officialAdvisoriesAvailable;
   List<OfficialAdvisoryModel> get officialAdvisories => _officialAdvisories;
   String? get officialAdvisoriesError => _officialAdvisoriesError;
-  List<ExperimentalRiskNotification> get experimentalNotifications =>
-      List.unmodifiable(_experimentalNotifications);
 
   void setMode(MonitoringMode newMode) {
     if (_mode == newMode) return;
@@ -168,29 +142,6 @@ class MlPredictionProvider extends ChangeNotifier {
   void toggleSortOrder() {
     _sortByRiskDescending = !_sortByRiskDescending;
     notifyListeners();
-  }
-
-  void _recordHighRiskNotification(
-    MlFloodPredictionModel model, {
-    required bool isFromSavedLocation,
-  }) {
-    if (!model.dataAvailable || !model.isHighOrSevere) return;
-    final key =
-        '${model.locationName}_${model.observationDate}_${model.riskCategory}';
-    if (_notifiedKeys.contains(key)) return;
-    _notifiedKeys.add(key);
-    _experimentalNotifications.insert(
-      0,
-      ExperimentalRiskNotification(
-        key: key,
-        locationName: model.locationName,
-        state: model.state,
-        riskScore: model.floodRiskScore,
-        riskCategory: model.riskCategory,
-        timestamp: model.predictionTimestamp,
-        isFromSavedLocation: isFromSavedLocation,
-      ),
-    );
   }
 
   /// My Location mode:
@@ -363,7 +314,6 @@ class MlPredictionProvider extends ChangeNotifier {
       final result = await apiService.predictFlood24h(lat, lon);
       if (reqId != _myLocationRequestId) return; // Ignore stale response
       _myLocationPrediction = result;
-      _recordHighRiskNotification(result, isFromSavedLocation: false);
     } on FloodPredictionException catch (e) {
       if (reqId != _myLocationRequestId) return;
       _myLocationPrediction = null;
@@ -417,7 +367,6 @@ class MlPredictionProvider extends ChangeNotifier {
       );
       if (reqId != _exploreRequestId) return; // Ignore stale response
       _explorePrediction = result;
-      _recordHighRiskNotification(result, isFromSavedLocation: false);
     } on FloodPredictionException catch (e) {
       if (reqId != _exploreRequestId) return;
       _explorePrediction = null;
@@ -533,9 +482,6 @@ class MlPredictionProvider extends ChangeNotifier {
         _regionalPredictions = await apiService.predictMultipleLocations(
           payload,
         );
-        for (final pred in _regionalPredictions) {
-          _recordHighRiskNotification(pred, isFromSavedLocation: true);
-        }
       }
     } catch (e) {
       _regionalError = 'Unable to load regional predictions: $e';

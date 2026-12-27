@@ -198,7 +198,7 @@ class MlFloodPredictionModel {
       predictionTimestamp: (json['prediction_timestamp'] ?? '').toString(),
       observationDate: (json['observation_date'] ?? '').toString(),
       forecastHorizon: (json['forecast_horizon'] ?? '24 hours (next day)').toString(),
-      estimateType: (json['estimate_type'] ?? 'experimental_estimate').toString(),
+      estimateType: (json['estimate_type'] ?? 'unofficial_model_estimate').toString(),
       withinTrainingCoverage: covMap['within_training_coverage'] == true,
       nearestTrainedDistrict: covMap['nearest_trained_district']?.toString(),
       coverageDistanceKm: (covMap['distance_km'] as num?)?.toDouble(),
@@ -215,7 +215,7 @@ class MlFloodPredictionModel {
       officialAdvisoriesAvailable: advMap['available'] == true,
       officialAdvisories: advList,
       prototypeDisclaimer: (json['prototype_disclaimer'] ??
-              'Experimental estimate trained with proxy non-flood labels.')
+              'Unofficial estimate trained with proxy non-flood labels.')
           .toString(),
       error: json['error']?.toString(),
     );

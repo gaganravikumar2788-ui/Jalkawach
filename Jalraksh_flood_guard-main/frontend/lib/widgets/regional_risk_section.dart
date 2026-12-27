@@ -204,7 +204,7 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
                   children: [
                     Expanded(
                       child: Text(
-                        'VILLAGES & HAMLETS (${_villages.length})',
+                        'VILLAGES & HAMLETS IN $_selectedState (${_villages.length})',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -218,12 +218,19 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      IconButton(
+                        tooltip: 'Reload village directory',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => _loadVillages(_selectedState),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
                       ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Search village names here. Full LGD directories are available for Andhra Pradesh, Karnataka, Kerala, Tamil Nadu and Telangana; other states use available map place listings. Estimates need mapped coordinates.',
+                  'Search village names for any Indian state or union territory. Directory coverage depends on the available state listing; flood estimates are offered only when a village has mapped coordinates.',
                   style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                 ),
                 const SizedBox(height: 8),
@@ -245,7 +252,7 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
                 else if (!_isLoadingVillages && _villages.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
-                    child: Text('No village listings returned for this state.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    child: Text('No village listings returned. Check your connection and tap refresh to try again.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                   )
                 else ...[
                   const SizedBox(height: 8),
@@ -277,7 +284,7 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
                   children: [
                     const Expanded(
                       child: Text(
-                        'REGIONAL RISK DASHBOARD',
+                        'REGIONAL MODEL ESTIMATES',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -318,7 +325,7 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
                 const SizedBox(height: 4),
                 Text(
                   provider.sortByRiskDescending
-                      ? 'Sorted by experimental risk score (highest first)'
+                      ? 'Sorted by model estimate (highest first)'
                       : 'Sorted by favorites & name',
                   style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
                 ),
@@ -382,15 +389,21 @@ class _RegionalRiskSectionState extends State<RegionalRiskSection> {
               return ActionChip(
                 avatar: const Icon(Icons.home_work_outlined, size: 15),
                 label: Text(name, style: const TextStyle(fontSize: 11.5)),
-                onPressed: lat == null || lon == null
-                    ? null
-                    : () => provider.exploreLocation(
+                onPressed: () {
+                  if (lat == null || lon == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('$name is listed, but this directory entry has no coordinates for a location estimate.')),
+                    );
+                    return;
+                  }
+                  provider.exploreLocation(
                         latitude: lat,
                         longitude: lon,
                         name: name,
                         state: _selectedState,
                         district: district.isEmpty ? name : district,
-                      ),
+                      );
+                },
               );
             }).toList(),
           )

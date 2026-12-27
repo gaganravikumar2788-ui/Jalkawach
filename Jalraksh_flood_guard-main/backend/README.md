@@ -54,6 +54,7 @@ python manage.py runserver 0.0.0.0:8000
 | `GET` | `/api/v1/locations/` | Supported flood hotspots (Patna, Guwahati, Cuttack, etc.) |
 | `GET` | `/api/v1/weather/<location_id>/` | Live IMD weather, hourly forecast & heavy rainfall warnings |
 | `GET` | `/api/v1/flood-risk/<location_id>/` | ML hydrology risk score, CWC river gauge & uncertainty metrics |
+| `GET` | `/api/cwc-forecasts/?latitude=<lat>&longitude=<lon>` | Structured CWC station forecast retrieval (current category, thresholds, and seven-day water levels) |
 | `GET` | `/api/v1/alerts/` | Active emergency alerts (Filter by `?location_id=<id>`) |
 | `GET` | `/api/v1/disasters/monitor/` | Multi-disaster monitoring matrix (Cyclones, Earthquakes, etc.) |
 | `GET` | `/api/v1/shelters/` | Verified relief shelters (Filter by `?location_id=<id>`) |

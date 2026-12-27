@@ -49,9 +49,10 @@ DEFAULT_MODEL_PATH = BASE_PROJECT_DIR / "machine-learning" / "models" / "flood_r
 TRAINING_LOCATIONS_CSV = BASE_PROJECT_DIR / "machine-learning" / "data" / "india_locations.csv"
 
 PROTOTYPE_DISCLAIMER = (
-    "Experimental estimate trained and evaluated using proxy non-flood labels "
-    "(not verified ground-truth non-flood observations). Does not establish "
-    "real-world accuracy and is not a certified operational flood warning system."
+    "Model estimate trained with proxy non-flood labels, not verified CWC "
+    "station observations. It uses Open-Meteo weather and GloFAS inputs; it is "
+    "not the official CWC forecast and does not establish operational accuracy. "
+    "Use the linked CWC station forecast for official river-level guidance."
 )
 
 FLOOD_PRONE_REGIONS_CATALOG: list[dict[str, Any]] = [
@@ -186,7 +187,7 @@ def check_training_coverage(lat: float, lon: float) -> dict[str, Any]:
     note = (
         f"Within training coverage ({dist} km from {nearest_label})."
         if within
-        else f"Outside the 44-district training coverage ({dist} km from nearest trained district: {nearest_label}). Experimental extrapolation only."
+        else f"Outside the 44-district training coverage ({dist} km from nearest trained district: {nearest_label}). Unvalidated model extrapolation."
     )
     return {
         "within_training_coverage": within,
@@ -367,6 +368,7 @@ def fetch_indian_villages(state: str) -> list[dict[str, Any]]:
                 "latitude": lat,
                 "longitude": lon,
                 "place_type": "rural",
+                "source": "LGD-based village directory",
             })
         villages = [item for item in villages if item["name"]]
         villages.sort(key=lambda item: (str(item["district"]).casefold(), str(item["name"]).casefold()))
@@ -423,6 +425,7 @@ def fetch_indian_villages(state: str) -> list[dict[str, Any]]:
             "latitude": lat,
             "longitude": lon,
             "place_type": tags.get("place", "village"),
+            "source": "OpenStreetMap",
         })
     villages.sort(key=lambda item: (str(item["district"]).casefold(), str(item["name"]).casefold()))
     _VILLAGES_CACHE[canonical] = (now, villages)
@@ -694,9 +697,9 @@ def fetch_live_prediction_features(lat: float, lon: float) -> dict[str, Any]:
 
         try:
             f_data = f_future.result()
-        except Exception as exc:
+        except Exception:
             f_data = {"daily": {"river_discharge": []}}
-            flood_source = f"Open-Meteo Flood API unavailable; river discharge uses the model's training-set median ({exc})"
+            flood_source = "Open-Meteo Flood API unavailable"
         else:
             flood_source = "Open-Meteo Flood API / GloFAS (forecast_days=1)"
 
@@ -746,12 +749,26 @@ def fetch_live_prediction_features(lat: float, lon: float) -> dict[str, Any]:
         "precip_7d_sum": precip_7d_sum,
     }
 
-    missing = [k for k, v in raw_features.items() if v is None]
+    required_features = (
+        "precipitation_sum",
+        "temperature_2m_mean",
+        "relative_humidity_2m_mean",
+        "soil_moisture_0_to_7cm_mean",
+        "river_discharge",
+        "precip_7d_sum",
+    )
+    missing = [key for key in required_features if raw_features[key] is None]
+    if missing:
+        raise EnvironmentalDataError(
+            "Live flood inputs are incomplete; no model score was produced.",
+            missing_fields=missing,
+            status_code=503,
+        )
 
     return {
         "features": raw_features,
         "observation_date": today_str,
-        "imputed_fields": missing,
+        "imputed_fields": [],
         "sources": {
             "weather": weather_source,
             "flood": flood_source,
@@ -811,12 +828,12 @@ def predict_flood_risk_24h(
             "prediction_timestamp": datetime.now(timezone.utc).isoformat(),
             "observation_date": env["observation_date"],
             "forecast_horizon": "24 hours (next day)",
-            "estimate_type": "experimental_estimate",
+            "estimate_type": "unofficial_model_estimate",
             "training_coverage": coverage,
             "data_availability_status": {
                 "available": True,
                 "missing_fields": [],
-                "imputed_fields": env.get("imputed_fields", []),
+                "imputed_fields": [],
                 "sources": env["sources"],
             },
             "features_used": features,

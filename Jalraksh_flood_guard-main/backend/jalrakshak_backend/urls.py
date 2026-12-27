@@ -15,6 +15,7 @@ from api.views import (
     SavedLocationListCreateView,
     SavedLocationDetailView,
     OfficialAdvisoriesView,
+    CwcForecastView,
 )
 
 urlpatterns = [
@@ -29,5 +30,6 @@ urlpatterns = [
     path('api/saved-locations/', SavedLocationListCreateView.as_view(), name='saved-locations-root'),
     path('api/saved-locations/<int:pk>/', SavedLocationDetailView.as_view(), name='saved-location-detail-root'),
     path('api/official-advisories/', OfficialAdvisoriesView.as_view(), name='official-advisories-root'),
+    path('api/cwc-forecasts/', CwcForecastView.as_view(), name='cwc-forecasts-root'),
     path('api/v1/', include('api.urls')),
 ]

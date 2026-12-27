@@ -1780,8 +1780,8 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
           const Divider(height: 12, color: Color(0xFF334155)),
           Text(
             _lastUpdatedLabel != null
-                ? 'Live Open-Meteo & GloFAS • $_lastUpdatedLabel\nTap anywhere to check risk.'
-                : 'Informational estimate via Open-Meteo.\nTap anywhere to check risk.',
+                ? 'Weather-based estimate: Open-Meteo & GloFAS • $_lastUpdatedLabel\nOfficial CWC station risk is on the Flood Risk tab.'
+                : 'Weather-based estimate via Open-Meteo.\nOfficial CWC station risk is on the Flood Risk tab.',
             style: const TextStyle(
               fontSize: 9.5,
               color: Color(0xFF94A3B8),
@@ -2060,7 +2060,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
               const SizedBox(height: 10),
               Text(
                 zone.isLiveData
-                    ? 'Source: Live Open-Meteo Forecast & GloFAS River Discharge API. Informational estimate only — always follow official government alerts.'
+                    ? 'Source: Open-Meteo Forecast & GloFAS River Discharge API. This is a weather-based estimate, not a CWC station forecast. Follow official government alerts.'
                     : 'Waiting for live Open-Meteo data. Tap refresh to update.',
                 style: const TextStyle(
                   fontSize: 10.5,
@@ -2484,7 +2484,7 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Coords: ${pred.latitude.toStringAsFixed(4)}, ${pred.longitude.toStringAsFixed(4)} • Experimental ML Estimate (24h)',
+              'Coords: ${pred.latitude.toStringAsFixed(4)}, ${pred.longitude.toStringAsFixed(4)} • Unofficial ML Estimate (24h)',
               style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
             ),
             const SizedBox(height: 10),

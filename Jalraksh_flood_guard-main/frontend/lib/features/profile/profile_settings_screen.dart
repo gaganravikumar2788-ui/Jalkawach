@@ -710,7 +710,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               '1. Purpose: Jalkawach is designed purely for public safety, emergency risk alerts, and disaster preparedness.\n\n'
               '2. Location Data: When you request a location-based estimate, the coordinates are sent to the Jalkawach API and environmental data providers to return an estimate and relevant advisories.\n\n'
               '3. Offline Storage: Family contacts and safety checklist choices are stored in app storage on your device.\n\n'
-              '4. Warnings: Official notices are shown separately when available from NDMA Sachet and its agency feeds. Model estimates are experimental and are not official warnings.',
+              '4. Warnings: Official notices are shown separately when available from NDMA Sachet and its agency feeds. Model estimates are unofficial and are not government warnings.',
               style: TextStyle(fontSize: 12.5, height: 1.4),
             ),
           ),

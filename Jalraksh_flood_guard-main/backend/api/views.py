@@ -39,6 +39,7 @@ from .ml_service import (
     reverse_geocode_india,
     search_india_locations,
 )
+from .cwc_forecast_service import fetch_cwc_station_forecasts
 
 # ---------------------------------------------------------------------------
 # API Health Check & Info
@@ -497,7 +498,8 @@ class VillageDirectoryView(APIView):
                 {'error': f'Village directory is temporarily unavailable: {exc}', 'villages': []},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        return Response({'state': state, 'count': len(villages), 'source': 'OpenStreetMap', 'villages': villages})
+        source = villages[0].get('source', 'Village directory') if villages else 'Village directory'
+        return Response({'state': state, 'count': len(villages), 'source': source, 'villages': villages})
 
 
 class PredictMultipleView(APIView):
@@ -601,3 +603,41 @@ class OfficialAdvisoriesView(APIView):
         state = request.query_params.get('state')
         district = request.query_params.get('district')
         return Response(fetch_official_ndma_advisories(state=state, district=district))
+
+
+class CwcForecastView(APIView):
+    """Retrieve CWC station forecasts matching a district/state or GPS point."""
+
+    def get(self, request):
+        state = (request.query_params.get('state') or '').strip()
+        district = (request.query_params.get('district') or '').strip()
+        lat_raw = request.query_params.get('latitude')
+        lon_raw = request.query_params.get('longitude')
+        if (lat_raw is None) != (lon_raw is None):
+            return Response(
+                {'available': False, 'error': 'Provide both latitude and longitude.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if lat_raw is not None and (not state or not district):
+            try:
+                lat, lon = float(lat_raw), float(lon_raw)
+            except (TypeError, ValueError):
+                return Response({'available': False, 'error': 'Coordinates must be numeric.'}, status=status.HTTP_400_BAD_REQUEST)
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                return Response({'available': False, 'error': 'Coordinates are out of range.'}, status=status.HTTP_400_BAD_REQUEST)
+            location = reverse_geocode_india(lat, lon)
+            state = state or location.get('state', '')
+            district = district or location.get('district', '')
+        try:
+            return Response(fetch_cwc_station_forecasts(state=state, district=district))
+        except Exception as exc:
+            return Response(
+                {
+                    'available': False,
+                    'source': 'Central Water Commission (CWC)',
+                    'source_url': 'https://aff.india-water.gov.in/table.php',
+                    'error': f'Could not retrieve current CWC station forecasts ({type(exc).__name__}).',
+                    'stations': [],
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )

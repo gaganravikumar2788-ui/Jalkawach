@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/constants/app_colors.dart';
 import '../models/ml_flood_prediction_model.dart';
@@ -17,6 +18,11 @@ class MlPredictionCard extends StatefulWidget {
 
 class _MlPredictionCardState extends State<MlPredictionCard> {
   final TextEditingController _searchController = TextEditingController();
+
+  Future<void> _openOfficialCwcForecast() async {
+    final uri = Uri.parse('https://aff.india-water.gov.in/table.php');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   @override
   void dispose() {
@@ -68,7 +74,7 @@ class _MlPredictionCardState extends State<MlPredictionCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header + Experimental Badge + Refresh
+          // Header + Model Estimate Badge + Refresh
           Row(
             children: [
               Icon(Icons.water_damage_rounded, color: accent, size: 20),
@@ -94,7 +100,7 @@ class _MlPredictionCardState extends State<MlPredictionCard> {
                   ),
                 ),
                 child: const Text(
-                  'EXPERIMENTAL',
+                  'MODEL ESTIMATE',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -112,6 +118,19 @@ class _MlPredictionCardState extends State<MlPredictionCard> {
                 visualDensity: VisualDensity.compact,
               ),
             ],
+          ),
+
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _openOfficialCwcForecast,
+              icon: const Icon(Icons.open_in_new_rounded, size: 15),
+              label: const Text('Official CWC 7-day station forecast'),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              ),
+            ),
           ),
 
           const SizedBox(height: 10),
@@ -543,7 +562,7 @@ class _MlPredictionCardState extends State<MlPredictionCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'EXPERIMENTAL ALERT: ${pred.riskCategory.toUpperCase()} 24h flood risk for ${pred.locationName} (${pred.floodRiskScore.toStringAsFixed(1)}/100).',
+                    'UNOFFICIAL MODEL ESTIMATE: ${pred.riskCategory.toUpperCase()} 24h risk for ${pred.locationName} (${pred.floodRiskScore.toStringAsFixed(1)}/100). Follow official notices.',
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -671,7 +690,7 @@ class _MlPredictionCardState extends State<MlPredictionCard> {
                 ? pred.coverageNote
                 : (pred.withinTrainingCoverage
                       ? 'Within 44-district training coverage.'
-                      : 'Outside 44-district training coverage (experimental extrapolation).'),
+                      : 'Outside 44-district training coverage; this is an unvalidated extrapolation.'),
             style: TextStyle(
               fontSize: 11.5,
               color: pred.withinTrainingCoverage
@@ -769,7 +788,7 @@ class _MlPredictionCardState extends State<MlPredictionCard> {
         const Divider(height: 1),
         const SizedBox(height: 8),
         const Text(
-          'Experimental estimate for awareness only — not an official flood warning.',
+          'Unofficial model estimate only. This is not a government flood warning.',
           style: TextStyle(
             fontSize: 11,
             color: Color(0xFF64748B),

@@ -6,7 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../providers/app_state_provider.dart';
 import '../../providers/ml_prediction_provider.dart';
-import '../../widgets/ml_prediction_card.dart';
+import '../../widgets/cwc_forecast_card.dart';
 import '../../widgets/regional_risk_section.dart';
 import '../../widgets/status_banner.dart';
 
@@ -24,7 +24,6 @@ class HomeDashboardScreen extends StatefulWidget {
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     with WidgetsBindingObserver {
-  String? _lastWarnedTimestamp;
 
   @override
   void initState() {
@@ -53,33 +52,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
   Future<void> _loadMlPrediction() async {
     final mlProv = Provider.of<MlPredictionProvider>(context, listen: false);
-    // Start GPS detection immediately without waiting for other backend requests.
-    mlProv.detectGpsAndPredict().then((_) => _maybeShowHighRiskWarning(mlProv));
+    // The provider also resolves the selected coordinates; the visible risk is
+    // loaded from CWC station forecasts by CwcForecastCard.
+    mlProv.detectGpsAndPredict();
     await Future.wait([
       mlProv.loadFloodProneRegionsCatalog(),
       mlProv.loadSavedAndRegionalPredictions(),
       mlProv.loadOfficialAdvisories(),
     ]);
-  }
-
-  void _maybeShowHighRiskWarning(MlPredictionProvider mlProv) {
-    final pred = mlProv.prediction;
-    if (!mounted || pred == null || !pred.dataAvailable || !pred.isHighOrSevere) {
-      return;
-    }
-    if (_lastWarnedTimestamp == pred.predictionTimestamp) return;
-    _lastWarnedTimestamp = pred.predictionTimestamp;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: const Color(0xFFDC2626),
-        duration: const Duration(seconds: 6),
-        content: Text(
-          'High Flood Risk Warning (${pred.riskCategory} - ${pred.floodRiskScore.toStringAsFixed(1)}/100) [Experimental Estimate]',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
   }
 
   Future<void> _loadData({bool force = false}) async {
@@ -103,7 +83,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
             mlProv.loadSavedAndRegionalPredictions(),
             mlProv.loadOfficialAdvisories(),
           ]);
-          _maybeShowHighRiskWarning(mlProv);
         },
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
@@ -119,10 +98,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
             const SizedBox(height: 12),
 
-            // 1. My Location ML Flood Prediction (first)
-            MlPredictionCard(
+            // 1. CWC station risk (official source)
+            CwcForecastCard(
               provider: mlProv,
-              onOpenMap: () => widget.onNavigateToTab(2),
             ),
 
             const SizedBox(height: 18),
@@ -247,11 +225,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
             );
           },
         ),
-        // Alert Bell with Badge (live experimental + official alerts count)
+        // Alert Bell with badge for official NDMA advisories.
         Consumer<MlPredictionProvider>(
           builder: (context, ml, _) {
-            final alertCount =
-                ml.experimentalNotifications.length + ml.officialAdvisories.length;
+            final alertCount = ml.officialAdvisories.length;
             return Stack(
               alignment: Alignment.center,
               children: [
