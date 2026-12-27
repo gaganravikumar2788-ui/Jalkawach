@@ -170,10 +170,10 @@ class MlPredictionProvider extends ChangeNotifier {
         // unanswered permission prompt keep the dashboard loading forever.
         final position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.low,
+            accuracy: LocationAccuracy.medium,
             timeLimit: Duration(seconds: 8),
           ),
-        ).timeout(const Duration(seconds: 9));
+        ).timeout(const Duration(seconds: 10));
 
         _gpsLatitude = position.latitude;
         _gpsLongitude = position.longitude;
@@ -187,7 +187,8 @@ class MlPredictionProvider extends ChangeNotifier {
       }
 
       // Mobile / Desktop native path
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled()
+          .timeout(const Duration(seconds: 5));
       if (!serviceEnabled) {
         await _useFallbackLocation(
           'Location services are turned off. Enable GPS in settings.',
@@ -196,9 +197,11 @@ class MlPredictionProvider extends ChangeNotifier {
         return;
       }
 
-      LocationPermission permission = await Geolocator.checkPermission();
+      LocationPermission permission = await Geolocator.checkPermission()
+          .timeout(const Duration(seconds: 5));
       if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+        permission = await Geolocator.requestPermission()
+            .timeout(const Duration(seconds: 30));
       }
 
       if (permission == LocationPermission.denied ||
@@ -214,7 +217,8 @@ class MlPredictionProvider extends ChangeNotifier {
 
       // Instant cached GPS fix on Android/iOS (no waiting).
       try {
-        final lastKnown = await Geolocator.getLastKnownPosition();
+        final lastKnown = await Geolocator.getLastKnownPosition()
+            .timeout(const Duration(seconds: 3));
         if (lastKnown != null) {
           _gpsLatitude = lastKnown.latitude;
           _gpsLongitude = lastKnown.longitude;
@@ -229,13 +233,14 @@ class MlPredictionProvider extends ChangeNotifier {
         // Ignore if platform does not support getLastKnownPosition
       }
 
-      // Fresh GPS fix (realistic 15s timeout for cold fix).
+      // A fresh fix can take longer indoors; cap the whole call so the screen
+      // always falls back to a known Indian location if the device is silent.
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 15),
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 18),
         ),
-      );
+      ).timeout(const Duration(seconds: 20));
 
       final bool coordsMoved =
           _gpsLatitude == null ||
