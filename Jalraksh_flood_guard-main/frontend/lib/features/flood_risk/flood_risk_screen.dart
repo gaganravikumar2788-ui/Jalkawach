@@ -164,6 +164,15 @@ class FloodRiskScreen extends StatelessWidget {
 
   Widget _buildEnvironmentalCard(MlFloodPredictionModel pred) {
     final f = pred.featuresUsed;
+
+    String displayFeature(String key, int digits, String unit) {
+      final value = f[key];
+      if (value == null || pred.imputedFields.contains(key)) {
+        return 'Model median*';
+      }
+      return '${value.toStringAsFixed(digits)} $unit';
+    }
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -179,12 +188,19 @@ class FloodRiskScreen extends StatelessWidget {
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF475569)),
           ),
           const SizedBox(height: 12),
-          _metricRow('Precipitation Today', '${(f['precipitation_sum'] ?? 0).toStringAsFixed(2)} mm'),
-          _metricRow('Previous 7-Day Rainfall', '${(f['precip_7d_sum'] ?? 0).toStringAsFixed(2)} mm'),
-          _metricRow('Mean Temperature', '${(f['temperature_2m_mean'] ?? 0).toStringAsFixed(1)} °C'),
-          _metricRow('Relative Humidity', '${(f['relative_humidity_2m_mean'] ?? 0).toStringAsFixed(0)} %'),
-          _metricRow('Soil Moisture (0–7 cm)', '${(f['soil_moisture_0_to_7cm_mean'] ?? 0).toStringAsFixed(4)} m³/m³'),
-          _metricRow('River Discharge (GloFAS)', '${(f['river_discharge'] ?? 0).toStringAsFixed(2)} m³/s'),
+          _metricRow('Precipitation Today', displayFeature('precipitation_sum', 2, 'mm')),
+          _metricRow('Previous 7-Day Rainfall', displayFeature('precip_7d_sum', 2, 'mm')),
+          _metricRow('Mean Temperature', displayFeature('temperature_2m_mean', 1, '°C')),
+          _metricRow('Relative Humidity', displayFeature('relative_humidity_2m_mean', 0, '%')),
+          _metricRow('Soil Moisture (0–7 cm)', displayFeature('soil_moisture_0_to_7cm_mean', 4, 'm³/m³')),
+          _metricRow('River Discharge (GloFAS)', displayFeature('river_discharge', 2, 'm³/s')),
+          if (pred.imputedFields.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              '*${pred.imputedFields.join(', ')} were unavailable from live feeds and used the model’s training median; they are not live measurements.',
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E), height: 1.35),
+            ),
+          ],
         ],
       ),
     );

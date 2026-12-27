@@ -2472,6 +2472,15 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
   ) {
     final risk = _classifyFromMlPrediction(pred);
     final f = pred.featuresUsed;
+
+    String shownInput(String key, int digits, String unit) {
+      final value = f[key];
+      if (value == null || pred.imputedFields.contains(key)) {
+        return 'model median';
+      }
+      return '${value.toStringAsFixed(digits)} $unit';
+    }
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -2522,14 +2531,29 @@ class _WorldHazardMapScreenState extends State<WorldHazardMapScreen> {
             ),
             const SizedBox(height: 10),
             if (pred.dataAvailable)
-              Text(
-                'Rain Today: ${(f['precipitation_sum'] ?? 0).toStringAsFixed(1)} mm • '
-                '7-Day: ${(f['precip_7d_sum'] ?? 0).toStringAsFixed(1)} mm • '
-                'River: ${(f['river_discharge'] ?? 0).toStringAsFixed(2)} m³/s',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: Color(0xFF334155),
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Rain Today: ${shownInput('precipitation_sum', 1, 'mm')} • '
+                    '7-Day: ${shownInput('precip_7d_sum', 1, 'mm')} • '
+                    'River: ${shownInput('river_discharge', 2, 'm³/s')}',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                  if (pred.imputedFields.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'No live reading for ${pred.imputedFields.join(', ')}; model median used.',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF92400E),
+                      ),
+                    ),
+                  ],
+                ],
               )
             else
               Text(

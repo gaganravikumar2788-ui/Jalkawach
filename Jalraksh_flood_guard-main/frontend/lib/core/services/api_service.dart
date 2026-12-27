@@ -859,7 +859,7 @@ class ApiService {
             },
             body: jsonEncode(body),
           )
-          .timeout(const Duration(seconds: 20));
+          .timeout(const Duration(seconds: 75));
 
       final decoded = jsonDecode(response.body);
       if (response.statusCode == 200 && decoded is Map<String, dynamic>) {
@@ -908,7 +908,7 @@ class ApiService {
       '/api/regions/',
       queryParameters: (state != null && state.isNotEmpty) ? {'state': state} : null,
     );
-    final response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 10));
+    final response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 45));
     if (response.statusCode == 200) {
       return jsonDecode(response.body) as Map<String, dynamic>;
     }
@@ -925,7 +925,7 @@ class ApiService {
           headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
           body: jsonEncode({'locations': locations}),
         )
-        .timeout(const Duration(seconds: 25));
+        .timeout(const Duration(seconds: 90));
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
       final list = (decoded['results'] as List<dynamic>?) ?? [];
@@ -936,7 +936,7 @@ class ApiService {
 
   Future<List<SavedLocationItem>> fetchSavedLocations() async {
     final uri = _buildRootApiUri('/api/saved-locations/');
-    final response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 8));
+    final response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 45));
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
       final list = (decoded['locations'] as List<dynamic>?) ?? [];

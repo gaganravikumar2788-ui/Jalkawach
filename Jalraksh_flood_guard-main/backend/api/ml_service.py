@@ -748,26 +748,36 @@ def fetch_live_prediction_features(lat: float, lon: float) -> dict[str, Any]:
         "precip_7d_sum": precip_7d_sum,
     }
 
-    required_features = (
+    # Keep the rainfall/temperature/humidity signal grounded in current feeds.
+    # Soil moisture and river discharge are often unavailable at urban GPS
+    # coordinates (including locations outside the GloFAS grid); the trained
+    # pipeline already includes a median imputer fit on the training split.
+    # Allow only those two inputs to be imputed and return their names so the
+    # UI never presents an imputed value as a live observation.
+    required_live_features = (
         "precipitation_sum",
         "temperature_2m_mean",
         "relative_humidity_2m_mean",
-        "soil_moisture_0_to_7cm_mean",
-        "river_discharge",
         "precip_7d_sum",
     )
-    missing = [key for key in required_features if raw_features[key] is None]
-    if missing:
+    missing_live = [key for key in required_live_features if raw_features[key] is None]
+    if missing_live:
         raise EnvironmentalDataError(
             "Live flood inputs are incomplete; no model score was produced.",
-            missing_fields=missing,
+            missing_fields=missing_live,
             status_code=503,
         )
+
+    imputed_fields = [
+        key
+        for key in ("soil_moisture_0_to_7cm_mean", "river_discharge")
+        if raw_features[key] is None
+    ]
 
     return {
         "features": raw_features,
         "observation_date": today_str,
-        "imputed_fields": [],
+        "imputed_fields": imputed_fields,
         "sources": {
             "weather": weather_source,
             "flood": flood_source,
@@ -812,7 +822,11 @@ def predict_flood_risk_24h(
 
         features = env["features"]
 
-        X_df = pd.DataFrame([[features[col] for col in feature_columns]], columns=feature_columns)
+        model_values = [
+            float("nan") if features[col] is None else features[col]
+            for col in feature_columns
+        ]
+        X_df = pd.DataFrame([model_values], columns=feature_columns)
         prob_flood = float(pipeline.predict_proba(X_df)[0, 1])
         risk_score = round(prob_flood * 100.0, 2)
         risk_category = categorize_risk(risk_score)
@@ -832,7 +846,7 @@ def predict_flood_risk_24h(
             "data_availability_status": {
                 "available": True,
                 "missing_fields": [],
-                "imputed_fields": [],
+                "imputed_fields": env["imputed_fields"],
                 "sources": env["sources"],
             },
             "features_used": features,
